@@ -1,0 +1,12 @@
+# Secrets
+.env
+
+# Dépendances et outils
+vendor/
+node_modules/
+
+# Système et éditeurs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
