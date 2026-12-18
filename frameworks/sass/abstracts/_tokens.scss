@@ -54,6 +54,9 @@ $palette: map.merge(
 
     'danger-300': #f4a3a3,
     'danger-600': #c42b2b,
+
+    'warning-300': #f5c451,
+    'warning-700': #8a5300,
   ),
   $palette-overrides
 );
@@ -66,7 +69,7 @@ $palette: map.merge(
 //   border                     : séparateurs décoratifs
 //   border-strong              : bord des champs (contraste ≥ 3:1, RGAA)
 //   primary / primary-hover / on-primary : action principale et son texte
-//   danger / on-danger, success : états
+//   danger / success / warning (+ on-…) : états (erreur, réussite, alerte)
 //   focus                      : anneau de focus clavier
 // -----------------------------------------------------------------------------
 $themes: map.deep-merge(
@@ -85,6 +88,9 @@ $themes: map.deep-merge(
       'danger': map.get($palette, 'danger-600'),
       'on-danger': map.get($palette, 'neutral-0'),
       'success': map.get($palette, 'success-700'),
+      'on-success': map.get($palette, 'neutral-0'),
+      'warning': map.get($palette, 'warning-700'),
+      'on-warning': map.get($palette, 'neutral-0'),
       'focus': map.get($palette, 'brand-600'),
     ),
     'dark': (
@@ -101,6 +107,9 @@ $themes: map.deep-merge(
       'danger': map.get($palette, 'danger-300'),
       'on-danger': map.get($palette, 'neutral-950'),
       'success': map.get($palette, 'success-300'),
+      'on-success': map.get($palette, 'neutral-950'),
+      'warning': map.get($palette, 'warning-300'),
+      'on-warning': map.get($palette, 'neutral-950'),
       'focus': map.get($palette, 'brand-300'),
     ),
   ),
@@ -168,6 +177,14 @@ $tokens: map.deep-merge(
     ),
     'easing': (
       'standard': cubic-bezier(0.2, 0, 0, 1),
+    ),
+    // Ordre d'empilement : une échelle nommée évite les « z-index: 99999 ».
+    // (Les modales <dialog> passent au-dessus de tout via la « top layer »
+    // du navigateur : elles n'en ont pas besoin.)
+    'z': (
+      'raised': 10,
+      'overlay': 100,
+      'skip-link': 1000,
     ),
   ),
   $token-overrides

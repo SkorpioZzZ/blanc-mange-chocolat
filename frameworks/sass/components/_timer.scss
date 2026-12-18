@@ -1,0 +1,95 @@
+// =============================================================================
+// components/_timer.scss — Minuteur (compte à rebours circulaire)
+// -----------------------------------------------------------------------------
+// Le CSS dessine ; le JavaScript calcule le temps restant et met à jour :
+//   - le texte (« 0:42 ») ;
+//   - la variable --c-timer-progress, de 1 (plein) à 0 (écoulé) ;
+//   - le modificateur --warning puis --critical quand le temps baisse.
+//
+//   <div class="c-timer c-timer--warning" style="--c-timer-progress: 0.3">
+//     <span class="c-timer__value">0:18</span>
+//     <span class="c-timer__label">restantes</span>
+//   </div>
+//
+// Accessibilité : NE PAS mettre aria-live sur le minuteur lui-même (une annonce
+// par seconde rendrait la page inutilisable au lecteur d'écran). Le JS annonce
+// les paliers (30 s, 10 s, 5 s) dans une région live séparée.
+// L'urgence n'est pas que colorée : le chiffre grossit et passe en gras.
+// =============================================================================
+
+@use '../abstracts' as *;
+
+.c-timer {
+  --c-timer-progress: 1;
+  --_accent: #{color('primary')};
+  --_size: 5rem;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  align-content: center;
+  width: var(--_size);
+  height: var(--_size);
+  border-radius: 50%;
+  // Anneau : un dégradé conique coloré sur la part restante, puis un disque
+  // intérieur (::before) qui creuse le centre.
+  background: conic-gradient(
+    var(--_accent) calc(var(--c-timer-progress) * 360deg),
+    color('surface-alt') 0
+  );
+  font-variant-numeric: tabular-nums; // chiffres de largeur fixe : pas de tremblement
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    background-color: color('surface');
+  }
+
+  &__value,
+  &__label {
+    position: relative; // au-dessus du disque ::before
+  }
+
+  &__value {
+    font-size: token('font-size', 'lg');
+    font-weight: token('font-weight', 'semibold');
+    line-height: 1;
+  }
+
+  &__label {
+    font-size: 0.75rem;
+    color: color('text-muted');
+  }
+
+  &--lg {
+    --_size: 8rem;
+
+    .c-timer__value {
+      font-size: token('font-size', '2xl');
+    }
+  }
+
+  &--warning {
+    --_accent: #{color('warning')};
+  }
+
+  &--critical {
+    --_accent: #{color('danger')};
+
+    .c-timer__value {
+      font-weight: token('font-weight', 'bold');
+      transform: scale(1.15);
+    }
+
+    @include motion-safe {
+      animation: c-timer-pulse 1s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes c-timer-pulse {
+  50% {
+    transform: scale(1.05);
+  }
+}

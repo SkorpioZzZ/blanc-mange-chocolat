@@ -41,7 +41,7 @@ abstracts/          outils Sass, ne produisent AUCUN CSS
 themes/             tokens → propriétés CSS (:root), thèmes clair/sombre
 base/               éléments HTML sans classe : reset, typographie, accessibilité
 layout/             mise en page : .l-container, .l-grid, .l-stack, .l-cluster
-components/         composants : .c-button, .c-panel, .c-field
+components/         12 composants BEM (.c-button, .c-modal…), voir ci-dessous
 utilities/          classes à usage unique : .u-mt-4, .u-display-none…
 docs/styleguide.html guide de style
 ```
@@ -86,7 +86,7 @@ Les points de rupture restent des variables Sass : `var()` ne fonctionne pas dan
 L'application passe ses surcharges au chargement. Seules les clés données changent, le reste garde sa valeur par défaut :
 
 ```scss
-// game/front/styles/app.scss (exemple)
+// feuille de styles de l'application (exemple)
 @use '../../../frameworks/sass/framework' as ui with (
   $prefix: 'ui',
   $palette-overrides: ('brand-600': #8a3ffc, 'brand-700': #6929c4),
@@ -121,11 +121,31 @@ Ordre de priorité : attribut `data-theme="dark"` ou `"light"` sur `<html>` (cho
 
 **Points de rupture** : `sm` 576 px, `md` 768 px, `lg` 1024 px, `xl` 1280 px (mobile first).
 
+**Composants (12)** :
+
+| Composant | Classe | Points clés |
+|---|---|---|
+| Bouton | `.c-button` | variantes secondary/ghost/danger, tailles, `aria-busy` pendant un envoi |
+| Champ | `.c-field` | libellé, aide, erreur liée à `aria-invalid` |
+| Choix | `.c-choice`, `.c-choice-group` | case à cocher et radio natives, `fieldset` + `legend` |
+| Panneau | `.c-panel` | en-tête, corps, pied ; `--elevated`, `--interactive` |
+| Liste | `.c-list` | élément courant via `aria-current`, `--divided` |
+| Avatar | `.c-avatar`, `.c-avatar-group` | image ou initiales, 3 tailles, pastille d'état |
+| Badge | `.c-badge` | 4 variantes de couleur + neutre |
+| Onglets | `.c-tabs` | motif ARIA tabs (`aria-selected`), clavier géré par le JS |
+| Notification | `.c-notification`, `.c-notification-stack` | 4 variantes avec symbole, pile en région live |
+| Barre de progression | `.c-progress` | `<progress>` natif |
+| Minuteur | `.c-timer` | anneau piloté par `--c-timer-progress` (1 → 0), `--warning`, `--critical` |
+| Modale | `.c-modal` | `<dialog>` natif : focus piégé, Échap, retour du focus |
+
+Chaque fichier de `components/` commence par un exemple de HTML à copier.
+
 **Grille** : `.l-grid` + `.l-grid__item--{1..12}` et `.l-grid__item--{sm|md|lg|xl}-{1..12}` ; variante `.l-grid--auto` (colonnes automatiques, largeur minimale réglable par `--l-grid-min`).
 
 ## Reste à faire (sujet B5)
 
-- **9 composants de plus** pour atteindre 12 : modale, notification, badge, avatar, onglets, liste, minuteur, case à cocher/bouton radio, barre de progression… La liste doit suivre l'inventaire des composants des maquettes (A4).
+- Confronter les 12 composants à l'inventaire des maquettes (A4) et ajuster.
+- Le JavaScript des composants interactifs (onglets, modale, minuteur, notifications) appartient au framework JS : le guide de style n'en contient qu'une version de démonstration.
 - Remplacer la palette provisoire par la charte, puis revérifier les contrastes.
 - Tester sur téléphone et ordinateur réels.
 - Test de généricité : `docs/styleguide.html` contient la balise `<main>` (nécessaire à l'accessibilité). Le test doit ignorer les balises HTML ou ne scanner que les `.scss`.

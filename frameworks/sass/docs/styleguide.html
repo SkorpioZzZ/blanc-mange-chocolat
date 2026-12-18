@@ -19,7 +19,7 @@
         Thème sombre
       </button>
     </div>
-    <p class="u-color-text-muted u-mt-2">Base du framework : tokens, grille et premiers composants.</p>
+    <p class="u-color-text-muted u-mt-2">Tokens, grille et les 12 composants du framework, dans chaque variante.</p>
   </header>
 
   <main id="contenu" class="l-container l-stack l-stack--12 u-pb-12">
@@ -105,16 +105,182 @@
         </div>
       </form>
     </section>
+    <section class="l-stack" aria-labelledby="titre-choix">
+      <h2 id="titre-choix">Choix <code>.c-choice</code> et progression <code>.c-progress</code></h2>
+      <div class="l-grid">
+        <div class="l-grid__item l-grid__item--md-6 l-stack l-stack--2">
+          <label class="c-choice"><input class="c-choice__input" type="checkbox" checked> Activer le son</label>
+          <label class="c-choice"><input class="c-choice__input" type="checkbox" disabled> Option indisponible</label>
+          <fieldset class="c-choice-group c-choice-group--inline">
+            <legend class="c-choice-group__legend">Vitesse</legend>
+            <label class="c-choice"><input class="c-choice__input" type="radio" name="ex-vitesse" checked> Normale</label>
+            <label class="c-choice"><input class="c-choice__input" type="radio" name="ex-vitesse"> Rapide</label>
+          </fieldset>
+        </div>
+        <div class="l-grid__item l-grid__item--md-6 l-stack">
+          <div class="c-progress">
+            <div class="c-progress__header">
+              <label class="c-progress__label" for="ex-pg1">Téléversement</label>
+              <span class="c-progress__value">40 %</span>
+            </div>
+            <progress class="c-progress__bar" id="ex-pg1" max="100" value="40">40 %</progress>
+          </div>
+          <div class="c-progress c-progress--success">
+            <div class="c-progress__header">
+              <label class="c-progress__label" for="ex-pg2">Terminé</label>
+              <span class="c-progress__value">100 %</span>
+            </div>
+            <progress class="c-progress__bar" id="ex-pg2" max="100" value="100">100 %</progress>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-liste">
+      <h2 id="titre-liste">Liste <code>.c-list</code>, avatar <code>.c-avatar</code>, badge <code>.c-badge</code></h2>
+      <div class="l-grid">
+        <div class="c-panel l-grid__item l-grid__item--md-6">
+          <ul class="c-list c-list--divided">
+            <li class="c-list__item" aria-current="true">
+              <span class="c-avatar" role="img" aria-label="Camille, en ligne">CA<span class="c-avatar__status c-avatar__status--online"></span></span>
+              <div class="c-list__content">
+                <p class="c-list__primary">Camille</p>
+                <p class="c-list__secondary">Élément courant (aria-current)</p>
+              </div>
+              <div class="c-list__meta"><span class="c-badge c-badge--primary">12</span></div>
+            </li>
+            <li class="c-list__item">
+              <span class="c-avatar" role="img" aria-label="Dominique, absent">DO<span class="c-avatar__status c-avatar__status--away"></span></span>
+              <div class="c-list__content">
+                <p class="c-list__primary">Dominique</p>
+                <p class="c-list__secondary">Absent</p>
+              </div>
+              <div class="c-list__meta"><span class="c-badge">8</span></div>
+            </li>
+            <li class="c-list__item c-list__item--muted">
+              <span class="c-avatar" role="img" aria-label="Sacha, hors ligne">SA<span class="c-avatar__status"></span></span>
+              <div class="c-list__content">
+                <p class="c-list__primary">Sacha</p>
+                <p class="c-list__secondary">Hors ligne</p>
+              </div>
+              <div class="c-list__meta"><span class="c-badge">5</span></div>
+            </li>
+          </ul>
+        </div>
+        <div class="l-grid__item l-grid__item--md-6 l-stack">
+          <div class="l-cluster">
+            <span class="c-avatar c-avatar--sm" role="img" aria-label="Alix">AL</span>
+            <span class="c-avatar" role="img" aria-label="Alix">AL</span>
+            <span class="c-avatar c-avatar--lg" role="img" aria-label="Alix">AL</span>
+            <div class="c-avatar-group">
+              <span class="c-avatar" role="img" aria-label="Alix">AL</span>
+              <span class="c-avatar" role="img" aria-label="Noa">NO</span>
+              <span class="c-avatar" role="img" aria-label="Eden">ED</span>
+            </div>
+          </div>
+          <div class="l-cluster">
+            <span class="c-badge">Neutre</span>
+            <span class="c-badge c-badge--primary">Primaire</span>
+            <span class="c-badge c-badge--success">Réussite</span>
+            <span class="c-badge c-badge--warning">Attention</span>
+            <span class="c-badge c-badge--danger">Erreur</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-onglets">
+      <h2 id="titre-onglets">Onglets <code>.c-tabs</code></h2>
+      <div class="c-tabs">
+        <div class="c-tabs__list" role="tablist" aria-label="Exemple d'onglets">
+          <button class="c-tabs__tab" role="tab" type="button" id="ex-t1" aria-selected="true" aria-controls="ex-p1">Général</button>
+          <button class="c-tabs__tab" role="tab" type="button" id="ex-t2" aria-selected="false" aria-controls="ex-p2" tabindex="-1">Affichage</button>
+          <button class="c-tabs__tab" role="tab" type="button" id="ex-t3" aria-selected="false" aria-controls="ex-p3" tabindex="-1">Avancé</button>
+        </div>
+        <div class="c-tabs__panel" role="tabpanel" id="ex-p1" aria-labelledby="ex-t1" tabindex="0">Contenu de l'onglet « Général ».</div>
+        <div class="c-tabs__panel" role="tabpanel" id="ex-p2" aria-labelledby="ex-t2" tabindex="0" hidden>Contenu de l'onglet « Affichage ».</div>
+        <div class="c-tabs__panel" role="tabpanel" id="ex-p3" aria-labelledby="ex-t3" tabindex="0" hidden>Contenu de l'onglet « Avancé ».</div>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-retours">
+      <h2 id="titre-retours">Notification <code>.c-notification</code> et minuteur <code>.c-timer</code></h2>
+      <div class="l-grid">
+        <div class="l-grid__item l-grid__item--md-8 l-stack l-stack--2">
+          <div class="c-notification"><p class="c-notification__title">Information</p><p class="c-notification__text">Variante par défaut (--info).</p></div>
+          <div class="c-notification c-notification--success"><p class="c-notification__title">Enregistré</p><p class="c-notification__text">Vos réglages ont été sauvegardés.</p></div>
+          <div class="c-notification c-notification--warning"><p class="c-notification__title">Connexion lente</p><p class="c-notification__text">Nouvelle tentative en cours.</p></div>
+          <div class="c-notification c-notification--danger"><p class="c-notification__title">Échec de l'envoi</p><p class="c-notification__text">Vérifiez votre connexion.</p></div>
+        </div>
+        <div class="l-grid__item l-grid__item--md-4 l-cluster" style="align-content: start">
+          <div class="c-timer" style="--c-timer-progress: 0.8"><span class="c-timer__value">0:48</span><span class="c-timer__label">restantes</span></div>
+          <div class="c-timer c-timer--warning" style="--c-timer-progress: 0.3"><span class="c-timer__value">0:18</span><span class="c-timer__label">restantes</span></div>
+          <div class="c-timer c-timer--critical" style="--c-timer-progress: 0.08"><span class="c-timer__value">0:05</span><span class="c-timer__label">restantes</span></div>
+          <div class="c-timer c-timer--lg" id="ex-timer" style="--c-timer-progress: 1"><span class="c-timer__value">0:20</span><span class="c-timer__label">démo</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-modale">
+      <h2 id="titre-modale">Modale <code>.c-modal</code></h2>
+      <div><button class="c-button" type="button" id="ex-open-modal">Ouvrir la modale</button></div>
+      <dialog class="c-modal" id="ex-modal" aria-labelledby="ex-modal-titre">
+        <header class="c-modal__header">
+          <h3 class="c-modal__title" id="ex-modal-titre">Confirmer l'action</h3>
+          <form method="dialog"><button class="c-modal__close" aria-label="Fermer">×</button></form>
+        </header>
+        <div class="c-modal__body">Échap ferme la fenêtre ; Tab reste dans la modale ; le focus revient ensuite sur le bouton d'ouverture.</div>
+        <footer class="c-modal__footer">
+          <form method="dialog" class="l-cluster">
+            <button class="c-button c-button--ghost" value="annuler">Annuler</button>
+            <button class="c-button" value="ok">Confirmer</button>
+          </form>
+        </footer>
+      </dialog>
+    </section>
   </main>
 
   <script>
-    // Seul script de la page : bascule l'attribut data-theme sur <html>.
+    // Thème : bascule l'attribut data-theme sur <html>.
     const toggle = document.getElementById('theme-toggle');
     toggle.addEventListener('click', () => {
       const dark = document.documentElement.dataset.theme !== 'dark';
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       toggle.setAttribute('aria-pressed', String(dark));
     });
+    // Onglets : clic et flèches gauche/droite (le framework JS fera la même chose).
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const select = (tab) => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+      tab.focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') select(tabs[(i + 1) % tabs.length]);
+        if (e.key === 'ArrowLeft') select(tabs[(i - 1 + tabs.length) % tabs.length]);
+      });
+    });
+
+    // Modale native : showModal() rend le reste de la page inerte.
+    document.getElementById('ex-open-modal')
+      .addEventListener('click', () => document.getElementById('ex-modal').showModal());
+
+    // Minuteur de démonstration : 20 s en boucle. Seule la variable CSS et le texte changent.
+    const timer = document.getElementById('ex-timer');
+    let left = 20;
+    setInterval(() => {
+      left = left > 0 ? left - 1 : 20;
+      timer.style.setProperty('--c-timer-progress', String(left / 20));
+      timer.querySelector('.c-timer__value').textContent = `0:${String(left).padStart(2, '0')}`;
+      timer.classList.toggle('c-timer--warning', left <= 10 && left > 5);
+      timer.classList.toggle('c-timer--critical', left <= 5);
+    }, 1000);
   </script>
 </body>
 </html>

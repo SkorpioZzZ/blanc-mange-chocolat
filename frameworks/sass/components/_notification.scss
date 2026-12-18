@@ -1,0 +1,96 @@
+// =============================================================================
+// components/_notification.scss — Message d'information (bandeau ou « toast »)
+// -----------------------------------------------------------------------------
+//   <div class="c-notification c-notification--success">
+//     <p class="c-notification__title">Enregistré</p>
+//     <p class="c-notification__text">Vos réglages ont été sauvegardés.</p>
+//   </div>
+//
+// Variantes : --info (défaut), --success, --warning, --danger.
+// Le type n'est pas porté que par la couleur : un symbole (ⓘ ✓ ! ⚠) précède
+// le titre, et le titre lui-même doit dire de quoi il s'agit.
+//
+// Annonce aux lecteurs d'écran : c'est le CONTENEUR qui porte la région live,
+// pas chaque message (une région doit exister AVANT qu'on y insère du texte) :
+//   <div class="c-notification-stack" role="status" aria-live="polite">
+//     … messages ajoutés ici par le JavaScript …
+//   </div>
+// Pour une erreur urgente : role="alert" sur un conteneur dédié.
+// =============================================================================
+
+@use 'sass:list';
+@use '../abstracts' as *;
+
+// Variante => (couleur sémantique, symbole affiché avant le titre)
+$_variants: (
+  'info': ('primary', 'ⓘ'),
+  'success': ('success', '✓'),
+  'warning': ('warning', '!'),
+  'danger': ('danger', '⚠'),
+);
+
+.c-notification {
+  --_accent: #{color('primary')}; // variable locale au composant (préfixe _)
+  display: grid;
+  gap: space(1);
+  padding: space(3) space(4);
+  background-color: color('surface');
+  color: color('text');
+  border: 1px solid color('border');
+  border-left: 6px solid var(--_accent);
+  border-radius: token('radius', 'md');
+  box-shadow: token('shadow', 'sm');
+
+  &__title {
+    font-weight: token('font-weight', 'bold');
+
+    &::before {
+      content: var(--_symbol, 'ⓘ') ' ';
+      color: var(--_accent);
+    }
+  }
+
+  &__text {
+    color: color('text-muted');
+  }
+
+  // .c-notification--success, --warning… générées par @each
+  @each $name, $config in $_variants {
+    &--#{$name} {
+      --_accent: #{color(list.nth($config, 1))};
+      --_symbol: '#{list.nth($config, 2)}';
+    }
+  }
+}
+
+// Pile de notifications flottantes, en bas de l'écran (au-dessus du contenu).
+.c-notification-stack {
+  position: fixed;
+  inset-inline: space(4);
+  bottom: space(4);
+  z-index: token('z', 'overlay');
+  display: flex;
+  flex-direction: column;
+  gap: space(2);
+  pointer-events: none; // la zone vide ne bloque pas les clics sur la page
+
+  @include breakpoint-up('md') {
+    inset-inline: auto space(6);
+    width: 24rem;
+  }
+
+  > * {
+    pointer-events: auto;
+
+    @include motion-safe {
+      animation: c-notification-in token('duration', 'base') token('easing', 'standard');
+    }
+  }
+}
+
+@keyframes c-notification-in {
+  from {
+    opacity: 0;
+    transform: translateY(#{space(2)});
+  }
+}
