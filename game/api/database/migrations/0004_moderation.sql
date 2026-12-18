@@ -5,8 +5,9 @@ CREATE TABLE signalement (
     auteur_id   BIGINT        NOT NULL REFERENCES joueur (id) ON DELETE CASCADE,
     carte_id    BIGINT        REFERENCES carte (id) ON DELETE CASCADE,
     reponse_id  BIGINT        REFERENCES reponse (id) ON DELETE CASCADE,
-    motif       VARCHAR(7)    NOT NULL DEFAULT 'autre'
-                CHECK (motif IN ('haineux', 'sexuel', 'violent', 'autre')),
+    -- personne_reelle : contenu visant une personne réelle, interdit même en mode hard (CDC 4.3).
+    motif       VARCHAR(15)   NOT NULL DEFAULT 'autre'
+                CHECK (motif IN ('haineux', 'sexuel', 'violent', 'personne_reelle', 'autre')),
     statut      VARCHAR(6)    NOT NULL DEFAULT 'ouvert'
                 CHECK (statut IN ('ouvert', 'traite', 'rejete')),
     cree_a      TIMESTAMPTZ   NOT NULL DEFAULT now(),
