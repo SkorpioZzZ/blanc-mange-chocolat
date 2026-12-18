@@ -59,7 +59,7 @@ Nous retenons l'**interrogation courte adaptative**, avec un numéro de version 
 ### Versions de l'état
 
 - Chaque partie a un numéro de version qui augmente à chaque changement d'état (arrivée d'un joueur, carte posée, changement de phase…).
-- Le navigateur envoie la dernière version qu'il connaît : `GET /api/games/{id}/state?since=12`.
+- Le navigateur envoie la dernière version qu'il connaît : `GET /api/rooms/{roomId}/state?since=12`.
 - Si la version n'a pas changé, le serveur renvoie une réponse minimale sans l'état complet. Sinon, il renvoie l'état complet et la nouvelle version.
 - Les cartes des autres joueurs ne sont jamais incluses avant la révélation.
 
@@ -81,7 +81,7 @@ Tous les joueurs voient donc la même fin de phase, à moins d'1 seconde près. 
 
 ## Conséquences
 
-- L'API doit prévoir la route de synchronisation `GET /api/games/{id}/state?since={version}` et une colonne de version sur la table des parties. Ce numéro sert aussi à gérer les actions concurrentes.
+- L'API doit prévoir la route de synchronisation `GET /api/rooms/{roomId}/state?since={version}` et une colonne de version sur la table des parties. Ce numéro sert aussi à gérer les actions concurrentes.
 - Le client HTTP du framework JS doit gérer le délai maximal, les nouvelles tentatives et les états de chargement.
 - Le framework JS fournit un service de synchronisation générique (intervalle réglable, pause onglet masqué, nouvelles tentatives), sans aucune notion du jeu.
 - Mesure de sobriété : pas de renvoi de l'état complet quand rien ne change, et aucune requête quand l'onglet est masqué.
