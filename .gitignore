@@ -10,3 +10,6 @@ node_modules/
 Thumbs.db
 .idea/
 .vscode/
+
+# CSS compilé (régénéré par Dart Sass, voir frameworks/sass/README.md)
+frameworks/sass/dist/

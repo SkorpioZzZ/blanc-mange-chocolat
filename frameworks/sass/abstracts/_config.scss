@@ -1,0 +1,18 @@
+// =============================================================================
+// abstracts/_config.scss — Réglages généraux du framework
+// -----------------------------------------------------------------------------
+// Tout ce qui est marqué !default peut être remplacé par l'application qui
+// utilise le framework, sans toucher au code du framework :
+//
+//   @use 'chemin/vers/frameworks/sass/framework' with ($prefix: 'app');
+//
+// Ce fichier ne produit aucun CSS.
+// =============================================================================
+
+// Préfixe des propriétés personnalisées CSS : --ui-color-primary, --ui-space-4…
+// Il évite les collisions avec d'autres variables CSS de la page.
+$prefix: 'ui' !default;
+
+// Taille de police racine du navigateur, utilisée pour convertir px → rem.
+// On ne la change pas sur <html> : l'utilisateur garde le contrôle du zoom texte.
+$root-font-size: 16px !default;

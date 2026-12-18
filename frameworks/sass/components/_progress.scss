@@ -1,0 +1,76 @@
+// =============================================================================
+// components/_progress.scss — Barre de progression
+// -----------------------------------------------------------------------------
+// Élément natif <progress> : sa valeur est lue par les lecteurs d'écran.
+// Toujours l'accompagner d'un libellé et, si utile, de la valeur en texte.
+//
+//   <div class="c-progress">
+//     <div class="c-progress__header">
+//       <label class="c-progress__label" for="pg">Chargement</label>
+//       <span class="c-progress__value">40 %</span>
+//     </div>
+//     <progress class="c-progress__bar" id="pg" max="100" value="40">40 %</progress>
+//   </div>
+//
+// Sans attribut value, la barre est « indéterminée » (durée inconnue).
+// Le style de <progress> passe par des pseudo-éléments propres à chaque
+// moteur (-webkit-… pour Chrome/Safari, -moz-… pour Firefox) : c'est le seul
+// cas du framework où des préfixes sont nécessaires.
+// =============================================================================
+
+@use '../abstracts' as *;
+
+.c-progress {
+  display: grid;
+  gap: space(1);
+
+  &__header {
+    display: flex;
+    justify-content: space-between;
+    gap: space(2);
+    font-size: token('font-size', 'sm');
+  }
+
+  &__label {
+    font-weight: token('font-weight', 'semibold');
+  }
+
+  &__value {
+    color: color('text-muted');
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__bar {
+    --_accent: #{color('primary')};
+    appearance: none;
+    width: 100%;
+    height: 0.75rem;
+    overflow: hidden;
+    background-color: color('surface-alt');
+    // Bord visible : la zone vide reste perceptible (contraste ≥ 3:1).
+    border: 1px solid color('border-strong');
+    border-radius: token('radius', 'pill');
+    color: var(--_accent); // utilisé par certains navigateurs pour la barre
+
+    &::-webkit-progress-bar {
+      background-color: color('surface-alt');
+    }
+
+    &::-webkit-progress-value {
+      background-color: var(--_accent);
+      transition: width token('duration', 'base') token('easing', 'standard');
+    }
+
+    &::-moz-progress-bar {
+      background-color: var(--_accent);
+    }
+  }
+
+  &--success .c-progress__bar {
+    --_accent: #{color('success')};
+  }
+
+  &--danger .c-progress__bar {
+    --_accent: #{color('danger')};
+  }
+}

@@ -1,0 +1,39 @@
+// =============================================================================
+// utilities/_spacing.scss — Classes utilitaires de marges et d'espacements
+// -----------------------------------------------------------------------------
+// Générées par deux boucles @each imbriquées :
+//   propriétés (m, mt, mb, p, px, py…) × clés d'espacement (0, 1, 2, 4…)
+// Résultat : .u-mt-4 { margin-top: var(--ui-space-4) !important; }
+// !important est assumé pour les utilitaires : une classe u- doit toujours
+// gagner, c'est son seul rôle (convention ITCSS).
+// =============================================================================
+
+@use 'sass:map';
+@use '../abstracts' as *;
+
+// Abréviation => propriété(s) CSS. Liste volontairement courte : on ajoute
+// une ligne seulement quand le besoin apparaît (le CSS reste léger).
+$_properties: (
+  'm': (margin),
+  'mt': (margin-top),
+  'mb': (margin-bottom),
+  'mx': (margin-inline),
+  'p': (padding),
+  'px': (padding-inline),
+  'py': (padding-block),
+  'gap': (gap),
+);
+
+@each $abbr, $props in $_properties {
+  @each $key, $value in map.get($tokens, 'space') {
+    .u-#{$abbr}-#{$key} {
+      @each $prop in $props {
+        #{$prop}: space($key) !important;
+      }
+    }
+  }
+}
+
+.u-mx-auto {
+  margin-inline: auto !important;
+}

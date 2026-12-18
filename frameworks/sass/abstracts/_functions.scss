@@ -1,0 +1,77 @@
+// =============================================================================
+// abstracts/_functions.scss — Fonctions du framework
+// -----------------------------------------------------------------------------
+// Une fonction Sass RENVOIE une valeur (contrairement à un mixin, qui produit
+// des déclarations CSS). Toutes ces fonctions s'exécutent à la compilation.
+// Ce fichier ne produit aucun CSS.
+// =============================================================================
+
+@use 'sass:map';
+@use 'sass:math';
+@use 'sass:meta';
+@use 'config';
+@use 'tokens';
+
+/// Convertit une valeur en pixels en rem.
+/// Pourquoi : le rem suit la taille de police choisie par l'utilisateur
+/// dans son navigateur, le px non (accessibilité).
+/// @param {Number} $px - valeur en px (ex. 24px ou 24)
+/// @return {Number} valeur en rem
+/// @example rem(24px) => 1.5rem
+@function rem($px) {
+  @if meta.type-of($px) != 'number' {
+    @error 'rem() attend un nombre, reçu : #{meta.inspect($px)}';
+  }
+  @if math.is-unitless($px) {
+    $px: $px * 1px;
+  }
+  @return math.div($px, config.$root-font-size) * 1rem;
+}
+
+/// Renvoie la propriété personnalisée CSS d'un token, après avoir vérifié
+/// qu'il existe. C'est LA porte d'accès aux tokens pour les composants.
+/// Pourquoi var() plutôt que la valeur : la valeur peut changer à
+/// l'exécution (thème sombre) sans recompiler.
+/// @param {String} $category - 'space', 'radius', 'font-size'…
+/// @param {String} $key - clé dans la catégorie
+/// @return {String} var(--ui-<category>-<key>)
+/// @example token('radius', 'md') => var(--ui-radius-md)
+@function token($category, $key) {
+  @if not map.has-key(tokens.$tokens, $category) {
+    @error 'Catégorie de token inconnue : "#{$category}". '
+      + 'Disponibles : #{map.keys(tokens.$tokens)}';
+  }
+  @if not map.has-key(tokens.$tokens, $category, $key) {
+    @error 'Token inconnu : "#{$category}.#{$key}". '
+      + 'Disponibles : #{map.keys(map.get(tokens.$tokens, $category))}';
+  }
+  @return var(--#{config.$prefix}-#{$category}-#{$key});
+}
+
+/// Raccourci pour les espacements, le token le plus utilisé.
+/// @example space(4) => var(--ui-space-4)
+@function space($key) {
+  @return token('space', '#{$key}');
+}
+
+/// Renvoie une couleur SÉMANTIQUE (qui change selon le thème).
+/// La clé est vérifiée dans le thème par défaut : tous les thèmes
+/// doivent avoir les mêmes clés (contrôlé dans themes/_index.scss).
+/// @example color('primary') => var(--ui-color-primary)
+@function color($key) {
+  $reference: map.get(tokens.$themes, tokens.$default-theme);
+  @if not map.has-key($reference, $key) {
+    @error 'Couleur inconnue : "#{$key}". Disponibles : #{map.keys($reference)}';
+  }
+  @return var(--#{config.$prefix}-color-#{$key});
+}
+
+/// Renvoie la largeur minimale d'un point de rupture (utilisée par les mixins).
+/// @example breakpoint('md') => 48rem
+@function breakpoint($name) {
+  @if not map.has-key(tokens.$breakpoints, $name) {
+    @error 'Point de rupture inconnu : "#{$name}". '
+      + 'Disponibles : #{map.keys(tokens.$breakpoints)}';
+  }
+  @return map.get(tokens.$breakpoints, $name);
+}

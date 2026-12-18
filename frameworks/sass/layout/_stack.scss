@@ -1,0 +1,29 @@
+// =============================================================================
+// layout/_stack.scss — Empilement vertical avec espacement régulier
+// Évite de mettre des marges sur chaque enfant : c'est le parent qui espace.
+//   <div class="l-stack l-stack--6">…</div>
+// =============================================================================
+
+@use 'sass:map';
+@use '../abstracts' as *;
+
+.l-stack {
+  display: flex;
+  flex-direction: column;
+  gap: space(4);
+}
+
+// Une variante par espacement disponible : .l-stack--2, .l-stack--6…
+@each $key, $value in map.get($tokens, 'space') {
+  .l-stack--#{$key} {
+    gap: space($key);
+  }
+}
+
+// Variante horizontale qui passe à la ligne si la place manque.
+.l-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: space(2);
+}

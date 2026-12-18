@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide de style — framework SASS</title>
+  <!-- Généré par : sass frameworks/sass/framework.scss frameworks/sass/dist/framework.css -->
+  <link rel="stylesheet" href="../dist/framework.css">
+</head>
+<body>
+  <a class="u-skip-link" href="#contenu">Aller au contenu</a>
+
+  <header class="l-container u-py-6">
+    <div class="l-cluster" style="justify-content: space-between">
+      <h1>Guide de style</h1>
+      <!-- Démonstration du changement de thème : on ne change QUE l'attribut
+           data-theme, le CSS fait le reste via les propriétés --ui-color-*. -->
+      <button class="c-button c-button--secondary c-button--sm" type="button" id="theme-toggle" aria-pressed="false">
+        Thème sombre
+      </button>
+    </div>
+    <p class="u-color-text-muted u-mt-2">Tokens, grille et les 12 composants du framework, dans chaque variante.</p>
+  </header>
+
+  <main id="contenu" class="l-container l-stack l-stack--12 u-pb-12">
+
+    <section class="l-stack" aria-labelledby="titre-couleurs">
+      <h2 id="titre-couleurs">Couleurs sémantiques</h2>
+      <div class="l-grid l-grid--auto" style="--l-grid-min: 9rem">
+        <div class="c-panel u-p-4" style="background: var(--ui-color-primary); color: var(--ui-color-on-primary)">primary</div>
+        <div class="c-panel u-p-4" style="background: var(--ui-color-danger); color: var(--ui-color-on-danger)">danger</div>
+        <div class="c-panel u-p-4" style="background: var(--ui-color-surface-alt)">surface-alt</div>
+        <div class="c-panel u-p-4"><span class="u-color-text-muted">text-muted</span></div>
+        <div class="c-panel u-p-4"><span class="u-color-success">success</span></div>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-boutons">
+      <h2 id="titre-boutons">Bouton <code>.c-button</code></h2>
+      <div class="l-cluster">
+        <button class="c-button" type="button">Principal</button>
+        <button class="c-button c-button--secondary" type="button">Secondaire</button>
+        <button class="c-button c-button--ghost" type="button">Discret</button>
+        <button class="c-button c-button--danger" type="button">Danger</button>
+      </div>
+      <div class="l-cluster">
+        <button class="c-button c-button--sm" type="button">Petit</button>
+        <button class="c-button c-button--lg" type="button">Grand</button>
+        <button class="c-button" type="button" disabled>Désactivé</button>
+        <button class="c-button" type="button" aria-busy="true" disabled>Envoi en cours</button>
+        <a class="c-button c-button--secondary" href="#contenu">Lien en bouton</a>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-panneaux">
+      <h2 id="titre-panneaux">Panneau <code>.c-panel</code> dans la grille</h2>
+      <div class="l-grid">
+        <article class="c-panel l-grid__item l-grid__item--md-6 l-grid__item--lg-4">
+          <header class="c-panel__header"><h3 class="c-panel__title">Simple</h3></header>
+          <div class="c-panel__body">Pleine largeur sur mobile, 1/2 dès 768 px, 1/3 dès 1024 px.</div>
+          <footer class="c-panel__footer">
+            <button class="c-button c-button--ghost c-button--sm" type="button">Annuler</button>
+            <button class="c-button c-button--sm" type="button">Valider</button>
+          </footer>
+        </article>
+        <article class="c-panel c-panel--elevated l-grid__item l-grid__item--md-6 l-grid__item--lg-4">
+          <header class="c-panel__header"><h3 class="c-panel__title">Surélevé</h3></header>
+          <div class="c-panel__body">Modificateur <code>--elevated</code> : ombre au lieu de la bordure.</div>
+        </article>
+        <article class="c-panel c-panel--interactive l-grid__item l-grid__item--md-12 l-grid__item--lg-4">
+          <header class="c-panel__header"><h3 class="c-panel__title"><a href="#contenu">Interactif</a></h3></header>
+          <div class="c-panel__body">Tout le panneau est cliquable ; navigation au clavier avec Tab.</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-champs">
+      <h2 id="titre-champs">Champ de formulaire <code>.c-field</code></h2>
+      <form class="l-grid" novalidate>
+        <div class="c-field l-grid__item l-grid__item--md-6">
+          <label class="c-field__label" for="ex-nom">
+            Nom <span class="c-field__required" aria-hidden="true">*</span>
+            <span class="u-visually-hidden">(obligatoire)</span>
+          </label>
+          <input class="c-field__input" id="ex-nom" required aria-describedby="ex-nom-aide" placeholder="Ex. Camille">
+          <p class="c-field__hint" id="ex-nom-aide">3 à 20 caractères.</p>
+        </div>
+        <div class="c-field l-grid__item l-grid__item--md-6">
+          <label class="c-field__label" for="ex-courriel">Courriel</label>
+          <input class="c-field__input" id="ex-courriel" type="email" value="pas-un-courriel"
+                 aria-invalid="true" aria-describedby="ex-courriel-erreur">
+          <p class="c-field__error" id="ex-courriel-erreur">Adresse invalide : il manque le @.</p>
+        </div>
+        <div class="c-field l-grid__item">
+          <label class="c-field__label" for="ex-message">Message</label>
+          <textarea class="c-field__input c-field__input--multiline" id="ex-message"></textarea>
+        </div>
+        <div class="c-field l-grid__item l-grid__item--md-6">
+          <label class="c-field__label" for="ex-choix">Liste</label>
+          <select class="c-field__input" id="ex-choix"><option>Option A</option><option>Option B</option></select>
+        </div>
+        <div class="c-field l-grid__item l-grid__item--md-6">
+          <label class="c-field__label" for="ex-off">Désactivé</label>
+          <input class="c-field__input" id="ex-off" disabled value="Non modifiable">
+        </div>
+      </form>
+    </section>
+    <section class="l-stack" aria-labelledby="titre-choix">
+      <h2 id="titre-choix">Choix <code>.c-choice</code> et progression <code>.c-progress</code></h2>
+      <div class="l-grid">
+        <div class="l-grid__item l-grid__item--md-6 l-stack l-stack--2">
+          <label class="c-choice"><input class="c-choice__input" type="checkbox" checked> Activer le son</label>
+          <label class="c-choice"><input class="c-choice__input" type="checkbox" disabled> Option indisponible</label>
+          <fieldset class="c-choice-group c-choice-group--inline">
+            <legend class="c-choice-group__legend">Vitesse</legend>
+            <label class="c-choice"><input class="c-choice__input" type="radio" name="ex-vitesse" checked> Normale</label>
+            <label class="c-choice"><input class="c-choice__input" type="radio" name="ex-vitesse"> Rapide</label>
+          </fieldset>
+        </div>
+        <div class="l-grid__item l-grid__item--md-6 l-stack">
+          <div class="c-progress">
+            <div class="c-progress__header">
+              <label class="c-progress__label" for="ex-pg1">Téléversement</label>
+              <span class="c-progress__value">40 %</span>
+            </div>
+            <progress class="c-progress__bar" id="ex-pg1" max="100" value="40">40 %</progress>
+          </div>
+          <div class="c-progress c-progress--success">
+            <div class="c-progress__header">
+              <label class="c-progress__label" for="ex-pg2">Terminé</label>
+              <span class="c-progress__value">100 %</span>
+            </div>
+            <progress class="c-progress__bar" id="ex-pg2" max="100" value="100">100 %</progress>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-liste">
+      <h2 id="titre-liste">Liste <code>.c-list</code>, avatar <code>.c-avatar</code>, badge <code>.c-badge</code></h2>
+      <div class="l-grid">
+        <div class="c-panel l-grid__item l-grid__item--md-6">
+          <ul class="c-list c-list--divided">
+            <li class="c-list__item" aria-current="true">
+              <span class="c-avatar" role="img" aria-label="Camille, en ligne">CA<span class="c-avatar__status c-avatar__status--online"></span></span>
+              <div class="c-list__content">
+                <p class="c-list__primary">Camille</p>
+                <p class="c-list__secondary">Élément courant (aria-current)</p>
+              </div>
+              <div class="c-list__meta"><span class="c-badge c-badge--primary">12</span></div>
+            </li>
+            <li class="c-list__item">
+              <span class="c-avatar" role="img" aria-label="Dominique, absent">DO<span class="c-avatar__status c-avatar__status--away"></span></span>
+              <div class="c-list__content">
+                <p class="c-list__primary">Dominique</p>
+                <p class="c-list__secondary">Absent</p>
+              </div>
+              <div class="c-list__meta"><span class="c-badge">8</span></div>
+            </li>
+            <li class="c-list__item c-list__item--muted">
+              <span class="c-avatar" role="img" aria-label="Sacha, hors ligne">SA<span class="c-avatar__status"></span></span>
+              <div class="c-list__content">
+                <p class="c-list__primary">Sacha</p>
+                <p class="c-list__secondary">Hors ligne</p>
+              </div>
+              <div class="c-list__meta"><span class="c-badge">5</span></div>
+            </li>
+          </ul>
+        </div>
+        <div class="l-grid__item l-grid__item--md-6 l-stack">
+          <div class="l-cluster">
+            <span class="c-avatar c-avatar--sm" role="img" aria-label="Alix">AL</span>
+            <span class="c-avatar" role="img" aria-label="Alix">AL</span>
+            <span class="c-avatar c-avatar--lg" role="img" aria-label="Alix">AL</span>
+            <div class="c-avatar-group">
+              <span class="c-avatar" role="img" aria-label="Alix">AL</span>
+              <span class="c-avatar" role="img" aria-label="Noa">NO</span>
+              <span class="c-avatar" role="img" aria-label="Eden">ED</span>
+            </div>
+          </div>
+          <div class="l-cluster">
+            <span class="c-badge">Neutre</span>
+            <span class="c-badge c-badge--primary">Primaire</span>
+            <span class="c-badge c-badge--success">Réussite</span>
+            <span class="c-badge c-badge--warning">Attention</span>
+            <span class="c-badge c-badge--danger">Erreur</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-onglets">
+      <h2 id="titre-onglets">Onglets <code>.c-tabs</code></h2>
+      <div class="c-tabs">
+        <div class="c-tabs__list" role="tablist" aria-label="Exemple d'onglets">
+          <button class="c-tabs__tab" role="tab" type="button" id="ex-t1" aria-selected="true" aria-controls="ex-p1">Général</button>
+          <button class="c-tabs__tab" role="tab" type="button" id="ex-t2" aria-selected="false" aria-controls="ex-p2" tabindex="-1">Affichage</button>
+          <button class="c-tabs__tab" role="tab" type="button" id="ex-t3" aria-selected="false" aria-controls="ex-p3" tabindex="-1">Avancé</button>
+        </div>
+        <div class="c-tabs__panel" role="tabpanel" id="ex-p1" aria-labelledby="ex-t1" tabindex="0">Contenu de l'onglet « Général ».</div>
+        <div class="c-tabs__panel" role="tabpanel" id="ex-p2" aria-labelledby="ex-t2" tabindex="0" hidden>Contenu de l'onglet « Affichage ».</div>
+        <div class="c-tabs__panel" role="tabpanel" id="ex-p3" aria-labelledby="ex-t3" tabindex="0" hidden>Contenu de l'onglet « Avancé ».</div>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-retours">
+      <h2 id="titre-retours">Notification <code>.c-notification</code> et minuteur <code>.c-timer</code></h2>
+      <div class="l-grid">
+        <div class="l-grid__item l-grid__item--md-8 l-stack l-stack--2">
+          <div class="c-notification"><p class="c-notification__title">Information</p><p class="c-notification__text">Variante par défaut (--info).</p></div>
+          <div class="c-notification c-notification--success"><p class="c-notification__title">Enregistré</p><p class="c-notification__text">Vos réglages ont été sauvegardés.</p></div>
+          <div class="c-notification c-notification--warning"><p class="c-notification__title">Connexion lente</p><p class="c-notification__text">Nouvelle tentative en cours.</p></div>
+          <div class="c-notification c-notification--danger"><p class="c-notification__title">Échec de l'envoi</p><p class="c-notification__text">Vérifiez votre connexion.</p></div>
+        </div>
+        <div class="l-grid__item l-grid__item--md-4 l-cluster" style="align-content: start">
+          <div class="c-timer" style="--c-timer-progress: 0.8"><span class="c-timer__value">0:48</span><span class="c-timer__label">restantes</span></div>
+          <div class="c-timer c-timer--warning" style="--c-timer-progress: 0.3"><span class="c-timer__value">0:18</span><span class="c-timer__label">restantes</span></div>
+          <div class="c-timer c-timer--critical" style="--c-timer-progress: 0.08"><span class="c-timer__value">0:05</span><span class="c-timer__label">restantes</span></div>
+          <div class="c-timer c-timer--lg" id="ex-timer" style="--c-timer-progress: 1"><span class="c-timer__value">0:20</span><span class="c-timer__label">démo</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-modale">
+      <h2 id="titre-modale">Modale <code>.c-modal</code></h2>
+      <div><button class="c-button" type="button" id="ex-open-modal">Ouvrir la modale</button></div>
+      <dialog class="c-modal" id="ex-modal" aria-labelledby="ex-modal-titre">
+        <header class="c-modal__header">
+          <h3 class="c-modal__title" id="ex-modal-titre">Confirmer l'action</h3>
+          <form method="dialog"><button class="c-modal__close" aria-label="Fermer">×</button></form>
+        </header>
+        <div class="c-modal__body">Échap ferme la fenêtre ; Tab reste dans la modale ; le focus revient ensuite sur le bouton d'ouverture.</div>
+        <footer class="c-modal__footer">
+          <form method="dialog" class="l-cluster">
+            <button class="c-button c-button--ghost" value="annuler">Annuler</button>
+            <button class="c-button" value="ok">Confirmer</button>
+          </form>
+        </footer>
+      </dialog>
+    </section>
+  </main>
+
+  <script>
+    // Thème : bascule l'attribut data-theme sur <html>.
+    const toggle = document.getElementById('theme-toggle');
+    toggle.addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      toggle.setAttribute('aria-pressed', String(dark));
+    });
+    // Onglets : clic et flèches gauche/droite (le framework JS fera la même chose).
+    const tabs = [...document.querySelectorAll('[role="tab"]')];
+    const select = (tab) => {
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+      });
+      tab.focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => select(tab));
+      tab.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') select(tabs[(i + 1) % tabs.length]);
+        if (e.key === 'ArrowLeft') select(tabs[(i - 1 + tabs.length) % tabs.length]);
+      });
+    });
+
+    // Modale native : showModal() rend le reste de la page inerte.
+    document.getElementById('ex-open-modal')
+      .addEventListener('click', () => document.getElementById('ex-modal').showModal());
+
+    // Minuteur de démonstration : 20 s en boucle. Seule la variable CSS et le texte changent.
+    const timer = document.getElementById('ex-timer');
+    let left = 20;
+    setInterval(() => {
+      left = left > 0 ? left - 1 : 20;
+      timer.style.setProperty('--c-timer-progress', String(left / 20));
+      timer.querySelector('.c-timer__value').textContent = `0:${String(left).padStart(2, '0')}`;
+      timer.classList.toggle('c-timer--warning', left <= 10 && left > 5);
+      timer.classList.toggle('c-timer--critical', left <= 5);
+    }, 1000);
+  </script>
+</body>
+</html>
