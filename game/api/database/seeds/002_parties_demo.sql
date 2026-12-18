@@ -44,11 +44,10 @@ BEGIN
 
     PERFORM setseed(0.42);
 
-    -- 60 joueurs : 2 sur 3 avec un compte, 1 sur 3 invité. E-mails fictifs (RGPD).
-    INSERT INTO joueur (type_compte, pseudo, email, mot_de_passe_hash, cree_a)
+    -- 60 joueurs : 2 sur 3 avec un compte, 1 sur 3 invité.
+    INSERT INTO joueur (type_compte, pseudo, mot_de_passe_hash, cree_a)
     SELECT CASE WHEN g % 3 = 0 THEN 'invite' ELSE 'compte' END,
            format('demo_%s', lpad(g::TEXT, 2, '0')),
-           CASE WHEN g % 3 = 0 THEN NULL ELSE format('demo_%s@example.test', lpad(g::TEXT, 2, '0')) END,
            CASE WHEN g % 3 = 0 THEN NULL ELSE hash_demo END,
            now() - INTERVAL '120 days'
     FROM generate_series(1, 60) AS g;
@@ -276,7 +275,7 @@ BEGIN
     -- Quelques signalements et actions refusées, pour l'outil de modération et le journal.
     INSERT INTO signalement (auteur_id, carte_id, motif, statut, cree_a, traite_a)
     SELECT DISTINCT ON (c.id) p.joueur_id, c.id,
-           (ARRAY['haineux', 'sexuel', 'violent', 'autre'])[1 + floor(random() * 4)::INT],
+           (ARRAY['haineux', 'sexuel', 'violent', 'personne_reelle', 'autre'])[1 + floor(random() * 5)::INT],
            CASE WHEN c.id % 3 = 0 THEN 'traite' ELSE 'ouvert' END,
            r.terminee_a, CASE WHEN c.id % 3 = 0 THEN r.terminee_a + INTERVAL '1 day' END
     FROM carte c

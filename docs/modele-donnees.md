@@ -39,7 +39,7 @@ erDiagram
 
 Clé primaire en **gras**, clés étrangères précédées de `#`.
 
-- joueur (**id**, type_compte, pseudo, email, mot_de_passe_hash, cree_a)
+- joueur (**id**, type_compte, pseudo, mot_de_passe_hash, cree_a)
 - session (**jeton_hash**, #joueur_id, expire_a, cree_a)
 - room (**id**, code, nom, visibilite, mode, contenu, fin_type, fin_valeur, statut, max_joueurs, version, cree_a, terminee_a)
 - participation (**id**, #room_id, #joueur_id, est_hote, est_prete, rejoint_a, parti_a, echeance_reconnexion_a)
@@ -66,6 +66,7 @@ Clé primaire en **gras**, clés étrangères précédées de `#`.
 | 6. Vote pour soi | interdit (vérifié par le service PHP, voir plus bas) |
 | 7. Statuts de manche | pose, vote, resultat, terminee, annulee (comme la v2, sans `enchere`) |
 | 8. Un vote par manche | `vote.manche_id` + clé primaire (manche_id, votant_id), sans trigger |
+| Relecture croisée avec l'OpenAPI (PR #8, Aatish), migration 0006 | `joueur.email` supprimé (le jeu ne s'en sert pas, minimisation RGPD) ; pseudo de 3 à 20 caractères ; motif de signalement `personne_reelle` ajouté (CDC 4.3) |
 | 9. SKO-18 | retirés : `transaction_argent`, `lot_enchere`, `mise`, `eliminee_manche_id`, `main_carte.origine`, rôle spectateur. `manche.type` : classique, eliminatoire, eclair. `score.motif` gagne `pire_carte` (-1) |
 
 Autres choix faits en écrivant le SQL :
@@ -79,8 +80,8 @@ Autres choix faits en écrivant le SQL :
 ## Contraintes : ce que la base garantit seule
 
 - **CHECK** sur toutes les listes fermées (statuts, types, motifs) et les bornes (3 à 8 joueurs, 1 à 3 trous, barème des points : victoire +1, bonus +1 ou +2, pire carte -1).
-- **Cohérences dans une ligne** : un compte a un e-mail et un mot de passe, un invité n'en a pas ; une carte noire a 1 à 3 trous, une blanche aucun ; un signalement vise une carte ou une réponse, jamais les deux ; l'IP du journal est déjà tronquée (/24 ou /48).
-- **Unicités** : pseudo et e-mail sans tenir compte de la casse, une réponse par joueur et par manche, une carte de la main jouée une seule fois, un vote par votant et par manche, une carte noire par manche.
+- **Cohérences dans une ligne** : un compte a un mot de passe, un invité n'en a pas ; une carte noire a 1 à 3 trous, une blanche aucun ; un signalement vise une carte ou une réponse, jamais les deux ; l'IP du journal est déjà tronquée (/24 ou /48).
+- **Unicités** : pseudo sans tenir compte de la casse (c'est l'identifiant de connexion), une réponse par joueur et par manche, une carte de la main jouée une seule fois, un vote par votant et par manche, une carte noire par manche.
 - **Index uniques partiels** : un seul hôte par room, une seule manche en cours par room.
 - **« Même room » par clés étrangères composées.** `manche (carte_noire_id, room_id)` référence `carte (id, room_id)`, et `manche (juge_id, room_id)` référence `participation (id, room_id)`. La base refuse donc un juge ou une carte noire d'une autre partie, sans trigger. Même principe pour `vote (reponse_id, manche_id)` vers `reponse (id, manche_id)`.
 
@@ -111,7 +112,7 @@ Exception documentée : `vote.manche_id` se déduit de `reponse_id`. Cette redon
 docker compose up -d                          # la base, puis les migrations, puis l'API
 docker compose run --rm migrate seed          # cartes de secours + 60 joueurs et 1 000 parties (~30 s)
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X -q -o /dev/null -v ON_ERROR_STOP=1' \
-  < game/api/database/tests/contraintes.sql   # 19 écritures interdites, toutes refusées
+  < game/api/database/tests/contraintes.sql   # 22 écritures interdites, toutes refusées
 ```
 
 Une nouvelle migration = un nouveau fichier `NNNN_description.sql`. Ne jamais modifier une migration déjà fusionnée : elle a peut-être déjà été appliquée ailleurs. La commande CLI du framework PHP remplacera le script `docker/db/migrate.sh` en relisant les mêmes fichiers et la même table `schema_migrations`.
@@ -120,5 +121,6 @@ Une nouvelle migration = un nouveau fichier `NNNN_description.sql`. Ne jamais mo
 
 - **Bonus de rapidité en manche de départage** : la machine à états dit qu'« une manche de départage suffit », mais c'est faux si le bonus s'applique (le gagnant +1 et le plus rapide +1 peuvent rester à égalité). Le seed ne donne pas de bonus en départage. À reporter dans `docs/machine-etats.md`.
 - **Ordre des types de manches** : qui choisit le type de chaque manche (hasard, rotation, hôte) n'est pas décidé. Le seed tire au hasard.
+- **Avatar** (Should) : prévu dans l'OpenAPI, pas encore de colonne.
 - **Chat de partie** (Should) : pas de table `message` pour l'instant.
 - **Délai sous 3 joueurs** (60 ou 120 s, SKO-25) : pas stocké, c'est une constante du serveur.

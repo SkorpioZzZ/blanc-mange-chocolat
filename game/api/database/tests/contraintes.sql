@@ -28,7 +28,11 @@ FROM manche m JOIN vote v ON v.manche_id = m.id
 LIMIT 1;
 
 SELECT pg_temp.doit_echouer('compte sans mot de passe',
-  $q$INSERT INTO joueur (type_compte, pseudo, email) VALUES ('compte', 'test_x', 'x@example.test')$q$);
+  $q$INSERT INTO joueur (type_compte, pseudo) VALUES ('compte', 'test_x')$q$);
+SELECT pg_temp.doit_echouer('invité avec mot de passe',
+  $q$INSERT INTO joueur (type_compte, pseudo, mot_de_passe_hash) VALUES ('invite', 'test_y', 'x')$q$);
+SELECT pg_temp.doit_echouer('pseudo de 2 caractères',
+  $q$INSERT INTO joueur (pseudo) VALUES ('ab')$q$);
 SELECT pg_temp.doit_echouer('pseudo déjà pris (casse différente)',
   $q$INSERT INTO joueur (pseudo) VALUES ('DEMO_01')$q$);
 SELECT pg_temp.doit_echouer('pseudo avec espace',
@@ -61,6 +65,9 @@ SELECT pg_temp.doit_echouer('carte jouée deux fois',
      SELECT reponse_id, 3, main_carte_jouee FROM ref$q$);
 SELECT pg_temp.doit_echouer('score hors barème (+3)',
   $q$INSERT INTO score (participation_id, manche_id, motif, points) SELECT votant_id, manche_id, 'victoire', 3 FROM ref$q$);
+SELECT pg_temp.doit_echouer('motif de signalement inconnu',
+  $q$INSERT INTO signalement (auteur_id, carte_id, motif) SELECT p.joueur_id, c.id, 'spam'
+     FROM carte c JOIN participation p ON p.room_id = c.room_id LIMIT 1$q$);
 SELECT pg_temp.doit_echouer('signalement sans cible',
   $q$INSERT INTO signalement (auteur_id) SELECT id FROM joueur LIMIT 1$q$);
 SELECT pg_temp.doit_echouer('IP non anonymisée dans le journal',
