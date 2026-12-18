@@ -1,2 +1,40 @@
-# blanc-mange-chocolat
-Projet semestriel PS1 3A - jeu multijoueur
+# Blanc Mangé Chocolat
+
+Projet semestriel PS1 3A (Decode) : jeu de cartes d'humour multijoueur, construit sur trois frameworks maison (PHP API, JavaScript, SASS).
+
+## Lancer le projet
+
+Prérequis : Docker et Docker Compose.
+
+```bash
+cp .env.example .env        # puis changer au moins DB_PASSWORD
+docker compose up --build
+```
+
+| Service | Adresse | Rôle |
+|---|---|---|
+| front | http://localhost:8080 | fichiers statiques du jeu (nginx) |
+| api | http://localhost:8000 | API PHP 8.4 (serveur intégré de PHP) |
+| db | 127.0.0.1:5432 | PostgreSQL 18 |
+
+Vérification rapide : `curl http://localhost:8000` doit renvoyer `{"status":"ok", ...}`.
+
+Arrêter : `docker compose down`. Effacer aussi la base : `docker compose down -v` (supprime le volume, donc toutes les données).
+
+## Arborescence
+
+```
+frameworks/php   framework API (aucune notion du jeu)
+frameworks/js    framework front (aucune notion du jeu)
+frameworks/sass  framework de styles (aucune notion du jeu)
+game/api         application PHP du jeu
+game/front       application JS du jeu
+demo-app/        mini-application qui prouve la généricité des frameworks
+docs/adr         décisions d'architecture
+docs/ai-journal  journal des sessions IA
+docker/          images et configuration de l'environnement de développement
+```
+
+## Règles de contribution
+
+Voir `CLAUDE.md` (stack imposée, workflow Git, décisions de l'équipe). En bref : une branche par tâche, Conventional Commits, PR relue par un autre membre, aucun secret dans le dépôt.
