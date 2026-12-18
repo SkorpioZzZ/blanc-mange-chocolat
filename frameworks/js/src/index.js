@@ -9,6 +9,7 @@ export { Component } from './component.js';
 export { createStore } from './store.js';
 export { createRouter, matchPath } from './router.js';
 export { createPoller, createServerClock } from './sync.js';
+export { createHttpClient, HttpError } from './http.js';
 export { announce, focusElement } from './a11y.js';
 export { escapeHtml, isSafeUrl } from './security.js';
 export { checkProps } from './props.js';

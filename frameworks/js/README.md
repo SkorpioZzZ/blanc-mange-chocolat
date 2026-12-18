@@ -8,6 +8,7 @@ Framework front maison, en JavaScript natif (modules ES), **sans aucune dépenda
 | `src/component.js` | Classe `Component` : props, état local, cycle de vie, nettoyage automatique |
 | `src/store.js` | `createStore()` : état partagé, abonnements, actions |
 | `src/router.js` | `createRouter()` : History API, paramètres, gardes, page 404 |
+| `src/http.js` | `createHttpClient()` : délai maximal, nouvelles tentatives, `HttpError`, état de chargement |
 | `src/sync.js` | `createPoller()` et `createServerClock()` : synchronisation de l'ADR-0001 |
 | `src/a11y.js` | `announce()` (région ARIA live) et `focusElement()` |
 | `src/security.js` | `isSafeUrl()`, `escapeHtml()` |
@@ -86,6 +87,29 @@ router.start(); // avant le premier render
 - Une garde renvoie `true` ou un chemin de redirection ; la redirection remplace l'entrée d'historique.
 - Le serveur web doit renvoyer `index.html` pour toutes les URL du front (à configurer dans nginx, `try_files $uri /index.html;`), sinon un rechargement sur `/profil/42` donne une 404 du serveur.
 
+### Client HTTP
+
+```js
+const api = createHttpClient({ baseUrl: '/api', timeout: 8000, retries: 2 });
+
+// État de chargement : désactiver un bouton, afficher un indicateur.
+api.status.subscribe(({ loading }) => store.setState({ loading }));
+
+try {
+  const item = await api.get('/items/42', { query: { details: 1 } });
+  await api.post('/items', { body: { nom: 'x' } }); // objet envoyé en JSON
+} catch (error) {
+  // error.kind : 'http' | 'timeout' | 'network' | 'abort' | 'parse'
+  // pour 'http' : error.status, error.code, error.message, error.details (format d'erreur de l'API)
+}
+```
+
+- **Délai maximal** par tentative (`timeout`, en ms) ; au-delà, la requête est annulée (`kind: 'timeout'`).
+- **Nouvelles tentatives** avec délais croissants (300 ms, 600 ms, 1,2 s…), seulement sur erreur réseau, délai dépassé ou statut temporaire (408, 429, 502, 503, 504). Une 400 ou une 404 n'est jamais rejouée.
+- **POST et PATCH ne sont pas rejoués par défaut** : si la première requête est arrivée au serveur sans que la réponse revienne, la rejouer appliquerait l'action deux fois. Pour les rejouer, passer `retries` explicitement, idéalement avec une clé d'idempotence côté serveur.
+- **Annulation** : `{ signal }` (AbortController), par exemple au démontage d'un composant.
+- **En-têtes** : `headers` peut être une fonction, rappelée à chaque requête (jeton CSRF ou de session qui change).
+
 ### Synchronisation (ADR-0001)
 
 ```js
@@ -93,9 +117,8 @@ const clock = createServerClock();
 const poller = createPoller({
   // La requête HTTP est fournie par l'application : le poller ne connaît pas l'API.
   request: async (version) => {
-    const res = await fetch(`/api/ressource/state${version === null ? '' : `?since=${version}`}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const body = await res.json();
+    // Le poller a ses propres nouvelles tentatives (1/2/4/8 s) : retries à 0 pour ne pas les cumuler.
+    const body = await api.get('/ressource/state', { query: { since: version }, retries: 0 });
     clock.update(body.serverTime);
     return body.changed ? { version: body.version, data: body.state } : null;
   },
@@ -119,7 +142,7 @@ clock.remaining(deadline); // ms restantes selon l'heure du serveur
 - Comparaison des enfants **par position** : correcte, mais moins efficace sur une liste réordonnée ; un composant à état déplacé dans une liste garde l'état de sa position. Évolution possible : comparaison par clé (`key`).
 - `render()` d'un composant doit renvoyer un seul élément (pas de fragment ni de `null`).
 - Validation des props provisoire : à brancher sur notre type_checker (TP, v3 minimum) dès qu'il est dans le dépôt.
-- Pas encore de client HTTP (timeout, nouvelles tentatives, états de chargement) : prochaine étape. Le poller l'utilisera via sa fonction `request`.
+- Client HTTP : pas d'annulation automatique des requêtes d'un composant démonté (passer un `signal` et l'annuler dans `onUnmount`).
 
 ## Tests
 

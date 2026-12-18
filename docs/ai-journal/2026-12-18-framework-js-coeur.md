@@ -25,3 +25,10 @@
 - **Choix discutables** : comparaison des enfants par position (pas de clés) ; validation des props provisoire au lieu du type_checker du TP ; le routeur expose la route via un store au lieu de dessiner lui-même.
 - **Non couvert** : client HTTP (timeout, nouvelles tentatives, états de chargement), comparaison par clé, intégration du type_checker.
 - **Limite des tests** : le faux DOM n'est pas un navigateur (pas de propagation d'événements, pas de CSS). La démo dans Chrome complète, sans remplacer des tests en navigateur.
+
+## Suite de la session : client HTTP
+
+- **Prompt** : « Ajoute le client HTTP du framework JS (timeout, nouvelles tentatives, erreurs), avec ses tests. »
+- **Résultat** : `src/http.js` (`createHttpClient`, `HttpError`), 9 tests (JS-35 à JS-43) avec un faux `fetch`, vérification rapide dans Chrome (JSON, 404, réseau injoignable, annulation).
+- **Choix à défendre** : POST/PATCH non rejoués par défaut (risque de double application) ; nouvelles tentatives seulement sur erreurs temporaires ; un compteur de requêtes en cours plutôt qu'un booléen (plusieurs requêtes simultanées).
+- **Analyse critique** : le délai maximal ne couvre que l'attente de la réponse et la lecture du corps, pas une limite globale toutes tentatives comprises ; `Retry-After` (429/503) n'est pas lu. À discuter en équipe si besoin.

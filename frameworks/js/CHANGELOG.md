@@ -10,6 +10,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 - `createStore()` : état gelé, abonnements, `select()`, actions nommées.
 - `createRouter()` : History API, paramètres d'URL, query, gardes avec redirection, page 404, interception des liens `data-link`.
 - `createPoller()` et `createServerClock()` : interrogation courte adaptative de l'ADR-0001 (version, pause onglet masqué, nouvelles tentatives 1/2/4/8 s, horloge serveur).
+- `createHttpClient()` : client HTTP sur fetch avec délai maximal (AbortController), nouvelles tentatives à délais croissants limitées aux méthodes idempotentes et aux erreurs temporaires, annulation par signal, `HttpError` (http, timeout, network, abort, parse) qui reprend le format d'erreur `{ code, message, details }`, état de chargement observable.
 - `announce()` (région ARIA live) et `focusElement()`.
 - Protections XSS : pas d'`innerHTML`, URL `javascript:` refusées, écouteurs en chaîne refusés.
-- 34 tests (lanceur intégré de Node, faux DOM sans dépendance), dont un test de généricité.
+- 43 tests (lanceur intégré de Node, faux DOM sans dépendance), dont un test de généricité.
