@@ -17,7 +17,7 @@ docker compose up --build
 | api | http://localhost:8000 | API PHP 8.4 (serveur intégré de PHP) |
 | db | 127.0.0.1:5432 | PostgreSQL 18 |
 
-Vérification rapide : `curl http://localhost:8000` doit renvoyer `{"status":"ok", ...}`.
+Vérification rapide : `curl http://localhost:8000/api/health` doit renvoyer `{"status":"ok", ...}`.
 
 Arrêter : `docker compose down`. Effacer aussi la base : `docker compose down -v` (supprime le volume, donc toutes les données).
 
