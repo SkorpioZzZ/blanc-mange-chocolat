@@ -21,16 +21,20 @@ info:
     Une « room » correspond à une partie : son statut est celui de la machine à états de la partie.
 
     Codes HTTP utilisés :
-    - 400 corps de requête mal formé ;
+    - 400 corps JSON mal formé (`INVALID_JSON`) ;
     - 401 jeton absent, invalide ou expiré ;
     - 403 action interdite pour ce joueur (non-membre, pas l'hôte, pas le juge) ;
     - 404 ressource introuvable ;
     - 409 action incompatible avec l'état actuel (mauvaise étape, vote en double, room pleine, version dépassée) ;
     - 422 données valides en JSON mais refusées par les règles (carte absente de la main, mauvais nombre de cartes) ;
-    - 429 débit dépassé (en-tête `Retry-After`).
+    - 415 corps envoyé avec un autre `Content-Type` que `application/json` (`UNSUPPORTED_MEDIA_TYPE`) ;
+    - 429 débit dépassé (`TOO_MANY_REQUESTS`, en-tête `Retry-After`) ;
+    - 500 erreur interne (`INTERNAL_ERROR`), sans détail technique hors mode debug.
+
+    Les codes d'erreur (`code`) sont ceux renvoyés par le framework PHP : le front s'appuie dessus.
 servers:
-  - url: http://localhost:8080
-    description: Environnement local (Docker Compose)
+  - url: http://localhost:8000
+    description: API en local (Docker Compose). Le front est servi à part sur http://localhost:8080.
 
 tags:
   - name: Authentification
@@ -51,6 +55,9 @@ paths:
     post:
       tags: [Authentification]
       summary: Créer un compte
+      description: |
+        Pseudo et mot de passe seulement : aucun e-mail n'est demandé, car le jeu ne s'en sert pas (minimisation RGPD).
+        Le schéma de la base (contrainte `joueur_compte_complet`) est à adapter en conséquence.
       security: []
       requestBody:
         required: true
@@ -70,13 +77,15 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Session' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '409':
-          description: Pseudo déjà pris (`PSEUDO_TAKEN`)
+          description: Pseudo déjà pris (`IDENTIFIER_TAKEN`)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/auth/login:
     post:
@@ -100,12 +109,14 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Session' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '401':
           description: Pseudo ou mot de passe incorrect (`INVALID_CREDENTIALS`). Le message ne dit pas lequel des deux est faux.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/auth/guest:
     post:
@@ -130,8 +141,10 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Session' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/auth/logout:
     post:
@@ -140,6 +153,7 @@ paths:
       responses:
         '204': { description: 'Session fermée' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/me:
     get:
@@ -152,6 +166,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Profile' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
     patch:
       tags: [Profil]
       summary: Modifier mon pseudo ou mon avatar
@@ -172,9 +187,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Profile' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '409':
-          description: Pseudo déjà pris (`PSEUDO_TAKEN`)
+          description: Pseudo déjà pris (`IDENTIFIER_TAKEN`)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -182,10 +199,14 @@ paths:
     delete:
       tags: [Profil]
       summary: Supprimer mon compte (RGPD)
-      description: Supprime le compte et ses sessions. Les parties passées restent dans l'historique sous le pseudo « Joueur supprimé ».
+      description: |
+        Supprime le compte et ses sessions. Avec le schéma actuel (ON DELETE CASCADE), ses participations et ses scores
+        sont aussi supprimés. Anonymiser le compte plutôt que le supprimer, pour garder l'historique des autres joueurs,
+        est une évolution possible.
       responses:
         '204': { description: 'Compte supprimé' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '409':
           description: Le joueur est dans une partie en cours (`IN_GAME`)
           content:
@@ -210,8 +231,10 @@ paths:
                     items: { $ref: '#/components/schemas/HistoryEntry' }
                   messages:
                     type: array
+                    description: Should, présent quand le chat existera
                     items: { $ref: '#/components/schemas/ChatMessage' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/me/history:
     get:
@@ -233,6 +256,7 @@ paths:
                   page: { type: integer }
                   total: { type: integer }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/rooms:
     get:
@@ -263,6 +287,7 @@ paths:
                     items: { $ref: '#/components/schemas/RoomSummary' }
                   joueursEnLigne: { type: integer, description: 'Indicateur des joueurs en ligne' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
     post:
       tags: [Lobby]
       summary: Créer une room (le créateur devient l'hôte)
@@ -274,18 +299,15 @@ paths:
       responses:
         '201':
           description: |
-            Room créée. Le code d'invitation n'est renvoyé en clair qu'ici et seulement à l'hôte,
-            car il est stocké haché.
+            Room créée. Le code d'invitation est renvoyé à l'hôte (voir `RoomDetail.codeInvitation`).
           content:
             application/json:
               schema:
-                allOf:
-                  - $ref: '#/components/schemas/RoomDetail'
-                  - type: object
-                    properties:
-                      codeInvitation: { type: string, example: K7P2QX }
+                $ref: '#/components/schemas/RoomDetail'
         '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '409':
           description: Le joueur est déjà dans une room active (`ALREADY_IN_ROOM`)
           content:
@@ -313,9 +335,11 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RoomDetail' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '404':
-          description: Aucun code ne correspond (`INVALID_CODE`). Même réponse que le code existe ou non, pour ne pas aider à deviner.
+          description: Aucune room ouverte ne correspond à ce code (`INVALID_CODE`). Les essais sont limités en débit (429), pour empêcher de deviner un code.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -339,6 +363,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RoomDetail' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '403':
           description: La room est privée (`PRIVATE_ROOM`) ; il faut passer par le code d'invitation
           content:
@@ -364,6 +389,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RoomDetail' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '403': { $ref: '#/components/responses/NotMember' }
         '404': { $ref: '#/components/responses/NotFound' }
 
@@ -371,7 +397,7 @@ paths:
     put:
       tags: [Room]
       summary: Passer « prêt » ou « pas prêt » dans la salle d'attente
-      description: Si au moins 3 joueurs sont prêts, la room passe de `attente` à `prete` ; sinon elle revient à `attente`.
+      description: Quand la room compte au moins 3 joueurs et qu'ils sont tous prêts, elle passe de `attente` à `prete` ; sinon elle revient à `attente`.
       parameters:
         - $ref: '#/components/parameters/RoomId'
       requestBody:
@@ -389,7 +415,10 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/RoomDetail' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '403': { $ref: '#/components/responses/NotMember' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/WrongPhase' }
@@ -410,6 +439,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/GameState' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '403':
           description: Seul l'hôte peut lancer la partie (`NOT_HOST`)
           content:
@@ -430,6 +460,7 @@ paths:
       responses:
         '204': { description: 'Joueur retiré de la room' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '403': { $ref: '#/components/responses/NotMember' }
         '404': { $ref: '#/components/responses/NotFound' }
 
@@ -461,6 +492,7 @@ paths:
                   - $ref: '#/components/schemas/GameState'
                   - $ref: '#/components/schemas/Unchanged'
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '403': { $ref: '#/components/responses/NotMember' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
@@ -485,6 +517,7 @@ paths:
                     maxItems: 7
                     items: { $ref: '#/components/schemas/WhiteCard' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '403': { $ref: '#/components/responses/NotMember' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/WrongPhase' }
@@ -528,7 +561,9 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/AnswerReceipt' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '403':
           description: Non-membre (`NOT_MEMBER`), juge en mode Juge (`JUDGE_CANNOT_ANSWER`) ou joueur non concerné par une manche de départage (`NOT_IN_TIEBREAK`)
           content:
@@ -578,7 +613,9 @@ paths:
                   propositionId: { type: integer }
                   recuAt: { type: string, format: date-time }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '403':
           description: Non-membre (`NOT_MEMBER`) ou, en mode Juge, joueur qui n'est pas le juge (`NOT_JUDGE`)
           content:
@@ -600,8 +637,8 @@ paths:
   /api/rooms/{roomId}/rematch:
     post:
       tags: [Room]
-      summary: Proposer une revanche avec les mêmes joueurs
-      description: Crée une nouvelle room avec les mêmes réglages ; les joueurs de la partie terminée y sont invités.
+      summary: Proposer une revanche avec les mêmes joueurs (Should, après le tronc commun)
+      description: Should, après le tronc commun (pas encore de colonne dans le schéma). Crée une nouvelle room avec les mêmes réglages ; les joueurs de la partie terminée y sont invités.
       parameters:
         - $ref: '#/components/parameters/RoomId'
       responses:
@@ -611,6 +648,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RoomDetail' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '403': { $ref: '#/components/responses/NotMember' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
@@ -622,7 +660,8 @@ paths:
   /api/rooms/{roomId}/messages:
     get:
       tags: [Chat]
-      summary: Messages du chat de partie
+      summary: Messages du chat de partie (Should, après le tronc commun)
+      description: Should, après le tronc commun (pas encore de table `message` dans le schéma).
       parameters:
         - $ref: '#/components/parameters/RoomId'
         - name: after
@@ -641,11 +680,13 @@ paths:
                     type: array
                     items: { $ref: '#/components/schemas/ChatMessage' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '403': { $ref: '#/components/responses/NotMember' }
         '404': { $ref: '#/components/responses/NotFound' }
     post:
       tags: [Chat]
-      summary: Envoyer un message
+      summary: Envoyer un message (Should, après le tronc commun)
+      description: Should, après le tronc commun (pas encore de table `message` dans le schéma).
       parameters:
         - $ref: '#/components/parameters/RoomId'
       requestBody:
@@ -664,7 +705,9 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ChatMessage' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '403': { $ref: '#/components/responses/NotMember' }
         '404': { $ref: '#/components/responses/NotFound' }
         '422':
@@ -694,11 +737,14 @@ paths:
               properties:
                 motif:
                   type: string
-                  enum: [haine, personne_reelle, sexuel, violence, autre]
-                commentaire: { type: string, maxLength: 280 }
+                  enum: [haineux, sexuel, violent, personne_reelle, autre]
+                  description: '`personne_reelle` est à ajouter au schéma (filtrage du mode Hard, CDC 4.3).'
       responses:
         '201': { description: 'Signalement enregistré' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '403':
           description: La carte appartient à une partie dont le joueur n'est pas membre (`NOT_MEMBER`)
           content:
@@ -739,6 +785,7 @@ paths:
                   page: { type: integer }
                   total: { type: integer }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/admin/reports:
     get:
@@ -752,7 +799,7 @@ paths:
           in: query
           schema:
             type: string
-            enum: [en_attente, masquee, conservee]
+            enum: [ouvert, traite, rejete]
       responses:
         '200':
           description: Cartes signalées et nombre de signalements
@@ -768,13 +815,14 @@ paths:
                       properties:
                         carte: { $ref: '#/components/schemas/WhiteCard' }
                         signalements: { type: integer }
-                        statut: { type: string, enum: [en_attente, masquee, conservee] }
+                        statut: { type: string, enum: [ouvert, traite, rejete] }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
 
   /api/admin/cards/{cardId}/moderation:
     put:
       tags: [Modération]
-      summary: Masquer ou conserver une carte signalée (outil interne no code)
+      summary: Traiter les signalements d'une carte (outil interne no code)
       security:
         - adminKey: []
       parameters:
@@ -790,10 +838,16 @@ paths:
               type: object
               required: [decision]
               properties:
-                decision: { type: string, enum: [masquer, conserver] }
+                decision:
+                  type: string
+                  enum: [masquer, rejeter]
+                  description: '`masquer` cache la carte et passe ses signalements à `traite` ; `rejeter` garde la carte et les passe à `rejete`.'
       responses:
         '200': { description: 'Décision enregistrée' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500': { $ref: '#/components/responses/InternalError' }
         '404': { $ref: '#/components/responses/NotFound' }
 
 components:
@@ -826,12 +880,12 @@ components:
 
   responses:
     BadRequest:
-      description: Corps de requête absent ou JSON mal formé (`BAD_REQUEST`)
+      description: Corps de requête absent ou JSON mal formé (`INVALID_JSON`)
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
     Unauthorized:
-      description: Jeton absent, invalide ou expiré (`UNAUTHORIZED`)
+      description: Jeton absent, invalide ou expiré (`UNAUTHENTICATED`)
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -851,17 +905,29 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
     ValidationFailed:
-      description: Données refusées par les règles de validation (`VALIDATION_FAILED`). `details` liste les champs en erreur.
+      description: Données refusées par les règles de validation (`VALIDATION_FAILED`). `details.fields` donne, pour chaque champ, la liste de ses messages d'erreur.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
           example:
             code: VALIDATION_FAILED
-            message: Certains champs sont invalides
+            message: Certaines données sont invalides
             details:
-              pseudo: Le pseudo doit faire entre 3 et 20 caractères
+              fields:
+                pseudo:
+                  - Le pseudo doit faire entre 3 et 20 caractères
+    UnsupportedMediaType:
+      description: 'Corps envoyé sans le Content-Type application/json (`UNSUPPORTED_MEDIA_TYPE`)'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    InternalError:
+      description: Erreur interne (`INTERNAL_ERROR`). Le détail n'est renvoyé qu'en mode debug.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     TooManyRequests:
-      description: Débit dépassé (`RATE_LIMITED`). L'en-tête `Retry-After` indique le délai en secondes.
+      description: Débit dépassé (`TOO_MANY_REQUESTS`). L'en-tête `Retry-After` indique le délai en secondes.
       headers:
         Retry-After:
           schema: { type: integer }
@@ -888,7 +954,7 @@ components:
 
     Avatar:
       type: string
-      description: Identifiant d'un avatar de la liste proposée
+      description: Identifiant d'un avatar de la liste proposée (Should, après le tronc commun ; pas encore de colonne dans le schéma)
       example: bonbon-rose
 
     GameMode:
@@ -902,7 +968,7 @@ components:
     RoundType:
       type: string
       enum: [classique, eliminatoire, eclair]
-      description: Types de manches proposés sur SKO-18, à confirmer.
+      description: Types de manches actés sur SKO-18.
 
     RoomStatus:
       type: string
@@ -981,6 +1047,14 @@ components:
           properties:
             visibilite: { type: string, enum: [publique, privee] }
             hoteId: { type: integer }
+            codeInvitation:
+              type: string
+              pattern: '^[A-Z0-9]{6}$'
+              example: K7P2QX
+              description: |
+                Renvoyé uniquement à l'hôte, pour qu'il puisse partager l'invitation même après avoir rechargé la page.
+                Le code est stocké en clair : ce n'est pas un mot de passe. Il est protégé par la limitation du débit
+                sur `POST /api/rooms/join`.
             participants:
               type: array
               items:
@@ -988,7 +1062,9 @@ components:
                 properties:
                   joueur: { $ref: '#/components/schemas/PlayerPublic' }
                   pret: { type: boolean }
-                  connecte: { type: boolean }
+                  connecte:
+                    type: boolean
+                    description: Faux si le joueur n'a pas appelé `GET /state` depuis 60 s (délai de reconnexion des règles). Chaque appel à `/state` met à jour sa présence.
                   score: { type: integer }
 
     GameState:
@@ -1047,7 +1123,7 @@ components:
         type: { $ref: '#/components/schemas/RoundType' }
         statut: { $ref: '#/components/schemas/RoundStatus' }
         estDepartage: { type: boolean }
-        jugeId: { type: integer }
+        jugeId: { type: integer, description: 'Identifiant du joueur juge (comme aPose et aVote), pas de sa participation' }
         carteNoire: { $ref: '#/components/schemas/BlackCard' }
         phaseEndsAt:
           type: string
