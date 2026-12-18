@@ -40,7 +40,7 @@ Le serveur signe un jeton qui contient l'identifiant du joueur et sa date d'expi
 
 Nous retenons l'**option 3, jeton opaque stocké en base**.
 
-Le code est dans `Framework\Auth` (branche `feat/php-middleware-auth`, en cours) :
+Le code est dans `Framework\Auth` (branche `feat/php-middleware-auth`) :
 
 - **Mots de passe** (`PasswordHasher`) : `password_hash($motDePasse, PASSWORD_DEFAULT)` à l'inscription, `password_verify()` à la connexion, `password_needs_rehash()` pour mettre à jour un ancien hachage. Un mot de passe de plus de 72 octets est refusé, car l'algorithme actuel (bcrypt) ignorerait la suite sans prévenir. Les mots de passe ne sont jamais renvoyés par l'API.
 - **Connexion** (`Authenticator`) : même erreur 401 `INVALID_CREDENTIALS` que le compte existe ou non. Si le compte n'existe pas, on vérifie quand même un hachage factice, pour que le temps de réponse ne révèle pas quels pseudos existent.
@@ -60,5 +60,5 @@ Le code est dans `Framework\Auth` (branche `feat/php-middleware-auth`, en cours)
 
 - Une table `auth_token` (empreinte unique et indexée, compte, date d'expiration) dans les migrations ; les jetons expirés sont supprimés régulièrement (commande CLI ou à la connexion).
 - Le client HTTP du framework JS ajoute l'en-tête `Authorization` et renvoie vers la connexion sur une réponse 401.
-- Limitation du débit sur la connexion et l'inscription, pour freiner les essais de mots de passe.
+- La limitation du débit du framework (`RateLimitMiddleware`, fenêtre fixe stockée en fichiers verrouillés par `flock`) doit être appliquée avec une limite plus stricte sur la connexion et l'inscription (proposition : 5 essais par minute), contre les essais de mots de passe en série.
 - Évolution possible : passer à un cookie `HttpOnly` avec jeton anti-CSRF, sans changer le stockage en base.

@@ -42,13 +42,13 @@ Le conteneur lit le constructeur de la classe demandée avec `ReflectionClass`, 
 Nous retenons l'**option 3** : un conteneur maison, `Framework\Container\Container`, avec ces règles.
 
 - **Autowiring** : pour une classe concrète, le conteneur lit les paramètres typés du constructeur avec `ReflectionClass` et les résout un par un. Un paramètre avec valeur par défaut et sans type résolvable reçoit sa valeur par défaut.
-- **Liaisons explicites** pour ce que Reflection ne peut pas deviner : une interface vers sa classe (`bind(Interface::class, Classe::class)`), ou une fabrique (fonction anonyme, via `set` ou `singleton`) pour un objet qui demande des valeurs simples, comme `Database` avec la configuration `.env`. On récupère un objet avec `get(Classe::class)`.
+- **Liaisons explicites** pour ce que Reflection ne peut pas deviner : une interface vers sa classe (`bind(Interface::class, Classe::class)`), ou une fabrique (fonction anonyme) pour un objet qui demande des valeurs simples, comme `Database` avec la configuration `.env` : `set` pour un service partagé, `factory` pour une nouvelle instance à chaque appel, `instance` pour un objet déjà construit. On récupère un objet avec `get(Classe::class)`.
 - **Une seule instance par requête** pour chaque service : la même `Database` est partagée par tous les repositories, donc une seule connexion.
 - **Dépendance circulaire détectée** (A demande B qui demande A) : `ContainerException` avec la chaîne complète, au lieu d'une boucle infinie.
 - Seule l'injection **par constructeur** est prise en charge : pas d'injection par propriété ni d'attributs.
 - Le routeur demande au conteneur les contrôleurs déclarés sous la forme `[Classe::class, 'méthode']`, ainsi que les middlewares donnés par leur nom de classe : ils reçoivent leurs services sans les créer.
 
-> Noms repris de la branche `feat/php-middleware-auth` (en cours). À revérifier une fois fusionnée.
+> Noms vérifiés dans la branche `feat/php-middleware-auth` (`frameworks/php/src/Container/`). À revérifier une fois fusionnée.
 
 ## Conséquences
 
