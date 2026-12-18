@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guide de style — framework SASS</title>
+  <!-- Généré par : sass frameworks/sass/framework.scss frameworks/sass/dist/framework.css -->
+  <link rel="stylesheet" href="../dist/framework.css">
+</head>
+<body>
+  <a class="u-skip-link" href="#contenu">Aller au contenu</a>
+
+  <header class="l-container u-py-6">
+    <div class="l-cluster" style="justify-content: space-between">
+      <h1>Guide de style</h1>
+      <!-- Démonstration du changement de thème : on ne change QUE l'attribut
+           data-theme, le CSS fait le reste via les propriétés --ui-color-*. -->
+      <button class="c-button c-button--secondary c-button--sm" type="button" id="theme-toggle" aria-pressed="false">
+        Thème sombre
+      </button>
+    </div>
+    <p class="u-color-text-muted u-mt-2">Base du framework : tokens, grille et premiers composants.</p>
+  </header>
+
+  <main id="contenu" class="l-container l-stack l-stack--12 u-pb-12">
+
+    <section class="l-stack" aria-labelledby="titre-couleurs">
+      <h2 id="titre-couleurs">Couleurs sémantiques</h2>
+      <div class="l-grid l-grid--auto" style="--l-grid-min: 9rem">
+        <div class="c-panel u-p-4" style="background: var(--ui-color-primary); color: var(--ui-color-on-primary)">primary</div>
+        <div class="c-panel u-p-4" style="background: var(--ui-color-danger); color: var(--ui-color-on-danger)">danger</div>
+        <div class="c-panel u-p-4" style="background: var(--ui-color-surface-alt)">surface-alt</div>
+        <div class="c-panel u-p-4"><span class="u-color-text-muted">text-muted</span></div>
+        <div class="c-panel u-p-4"><span class="u-color-success">success</span></div>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-boutons">
+      <h2 id="titre-boutons">Bouton <code>.c-button</code></h2>
+      <div class="l-cluster">
+        <button class="c-button" type="button">Principal</button>
+        <button class="c-button c-button--secondary" type="button">Secondaire</button>
+        <button class="c-button c-button--ghost" type="button">Discret</button>
+        <button class="c-button c-button--danger" type="button">Danger</button>
+      </div>
+      <div class="l-cluster">
+        <button class="c-button c-button--sm" type="button">Petit</button>
+        <button class="c-button c-button--lg" type="button">Grand</button>
+        <button class="c-button" type="button" disabled>Désactivé</button>
+        <button class="c-button" type="button" aria-busy="true" disabled>Envoi en cours</button>
+        <a class="c-button c-button--secondary" href="#contenu">Lien en bouton</a>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-panneaux">
+      <h2 id="titre-panneaux">Panneau <code>.c-panel</code> dans la grille</h2>
+      <div class="l-grid">
+        <article class="c-panel l-grid__item l-grid__item--md-6 l-grid__item--lg-4">
+          <header class="c-panel__header"><h3 class="c-panel__title">Simple</h3></header>
+          <div class="c-panel__body">Pleine largeur sur mobile, 1/2 dès 768 px, 1/3 dès 1024 px.</div>
+          <footer class="c-panel__footer">
+            <button class="c-button c-button--ghost c-button--sm" type="button">Annuler</button>
+            <button class="c-button c-button--sm" type="button">Valider</button>
+          </footer>
+        </article>
+        <article class="c-panel c-panel--elevated l-grid__item l-grid__item--md-6 l-grid__item--lg-4">
+          <header class="c-panel__header"><h3 class="c-panel__title">Surélevé</h3></header>
+          <div class="c-panel__body">Modificateur <code>--elevated</code> : ombre au lieu de la bordure.</div>
+        </article>
+        <article class="c-panel c-panel--interactive l-grid__item l-grid__item--md-12 l-grid__item--lg-4">
+          <header class="c-panel__header"><h3 class="c-panel__title"><a href="#contenu">Interactif</a></h3></header>
+          <div class="c-panel__body">Tout le panneau est cliquable ; navigation au clavier avec Tab.</div>
+        </article>
+      </div>
+    </section>
+
+    <section class="l-stack" aria-labelledby="titre-champs">
+      <h2 id="titre-champs">Champ de formulaire <code>.c-field</code></h2>
+      <form class="l-grid" novalidate>
+        <div class="c-field l-grid__item l-grid__item--md-6">
+          <label class="c-field__label" for="ex-nom">
+            Nom <span class="c-field__required" aria-hidden="true">*</span>
+            <span class="u-visually-hidden">(obligatoire)</span>
+          </label>
+          <input class="c-field__input" id="ex-nom" required aria-describedby="ex-nom-aide" placeholder="Ex. Camille">
+          <p class="c-field__hint" id="ex-nom-aide">3 à 20 caractères.</p>
+        </div>
+        <div class="c-field l-grid__item l-grid__item--md-6">
+          <label class="c-field__label" for="ex-courriel">Courriel</label>
+          <input class="c-field__input" id="ex-courriel" type="email" value="pas-un-courriel"
+                 aria-invalid="true" aria-describedby="ex-courriel-erreur">
+          <p class="c-field__error" id="ex-courriel-erreur">Adresse invalide : il manque le @.</p>
+        </div>
+        <div class="c-field l-grid__item">
+          <label class="c-field__label" for="ex-message">Message</label>
+          <textarea class="c-field__input c-field__input--multiline" id="ex-message"></textarea>
+        </div>
+        <div class="c-field l-grid__item l-grid__item--md-6">
+          <label class="c-field__label" for="ex-choix">Liste</label>
+          <select class="c-field__input" id="ex-choix"><option>Option A</option><option>Option B</option></select>
+        </div>
+        <div class="c-field l-grid__item l-grid__item--md-6">
+          <label class="c-field__label" for="ex-off">Désactivé</label>
+          <input class="c-field__input" id="ex-off" disabled value="Non modifiable">
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    // Seul script de la page : bascule l'attribut data-theme sur <html>.
+    const toggle = document.getElementById('theme-toggle');
+    toggle.addEventListener('click', () => {
+      const dark = document.documentElement.dataset.theme !== 'dark';
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      toggle.setAttribute('aria-pressed', String(dark));
+    });
+  </script>
+</body>
+</html>

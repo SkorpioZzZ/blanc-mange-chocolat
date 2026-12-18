@@ -1,0 +1,66 @@
+// =============================================================================
+// themes/_index.scss — Exposition des tokens en propriétés personnalisées CSS
+// -----------------------------------------------------------------------------
+// C'est ici que les maps Sass deviennent des variables CSS (--ui-…).
+// Pourquoi deux mondes ? Sass calcule à la COMPILATION ; les variables CSS
+// existent dans le NAVIGATEUR et peuvent changer sans recompiler. Le thème
+// sombre change donc seulement les valeurs des variables --ui-color-*.
+//
+// Choix du thème, du plus prioritaire au moins prioritaire :
+//   1. attribut data-theme="dark" | "light" sur <html> (choix de l'utilisateur) ;
+//   2. préférence du système (prefers-color-scheme) ;
+//   3. $default-theme.
+// =============================================================================
+
+@use 'sass:map';
+@use 'sass:list';
+@use '../abstracts' as *;
+
+// Garde-fou : tous les thèmes doivent avoir exactement les mêmes clés,
+// sinon un composant pourrait utiliser une couleur absente du thème sombre.
+$_reference-keys: map.keys(map.get($themes, $default-theme));
+@each $name, $colors in $themes {
+  @each $key in $_reference-keys {
+    @if not map.has-key($colors, $key) {
+      @error 'Le thème "#{$name}" n\'a pas la couleur "#{$key}".';
+    }
+  }
+}
+
+// Tokens indépendants du thème + thème par défaut.
+:root {
+  @each $category, $map in $tokens {
+    @include custom-properties($map, $category);
+  }
+  @include custom-properties(map.get($themes, $default-theme), 'color');
+  color-scheme: light dark; // contrôles natifs (barres de défilement…) adaptés
+}
+
+// Préférence système : sombre, sauf si l'utilisateur a forcé un autre thème.
+@if map.has-key($themes, 'dark') and $default-theme != 'dark' {
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) {
+      @include custom-properties(map.get($themes, 'dark'), 'color');
+    }
+  }
+}
+
+// Choix explicite : [data-theme="light"], [data-theme="dark"]…
+// Fonctionne aussi sur un sous-bloc de la page (aperçu d'un thème).
+@each $name, $colors in $themes {
+  [data-theme='#{$name}'] {
+    @include custom-properties($colors, 'color');
+    color-scheme: #{$name};
+  }
+}
+
+// « Réduire les animations » : toutes les durées tombent à 0.
+// Les composants utilisant token('duration', …) sont donc couverts
+// automatiquement ; base/_accessibility.scss sert de filet de sécurité.
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    @each $key, $value in map.get($tokens, 'duration') {
+      --#{$prefix}-duration-#{$key}: 0ms;
+    }
+  }
+}

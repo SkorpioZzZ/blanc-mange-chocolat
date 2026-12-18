@@ -1,0 +1,32 @@
+// =============================================================================
+// framework.scss — Point d'entrée du framework SASS
+// -----------------------------------------------------------------------------
+// Ordre des couches : du plus général au plus spécifique (principe ITCSS).
+// Chaque couche ne peut surcharger que les précédentes, ce qui évite la
+// « guerre de spécificité » (!important partout, sélecteurs à rallonge).
+//
+//   abstracts   outils Sass, 0 octet de CSS (tokens, fonctions, mixins)
+//   themes      tokens → propriétés CSS (:root, thèmes clair/sombre)
+//   base        éléments HTML bruts (reset, typographie, focus)
+//   layout      mise en page            .l-
+//   components  composants BEM          .c-
+//   utilities   classes utilitaires     .u-  (toujours en dernier)
+//
+// Deux usages :
+//   1. compilé seul (guide de style, test) :
+//        sass frameworks/sass/framework.scss frameworks/sass/dist/framework.css
+//   2. utilisé par une application, avec ses propres tokens :
+//        @use '../../frameworks/sass/framework' with (
+//          $palette-overrides: ('brand-600': #8a3ffc),
+//        );
+// =============================================================================
+
+// @forward rend les variables !default (tokens, préfixe…) configurables
+// par l'application via « with (…) », et ses fonctions/mixins utilisables.
+@forward 'abstracts';
+
+@use 'themes';
+@use 'base';
+@use 'layout';
+@use 'components';
+@use 'utilities';

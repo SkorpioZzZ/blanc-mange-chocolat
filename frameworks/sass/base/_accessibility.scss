@@ -1,0 +1,45 @@
+// =============================================================================
+// base/_accessibility.scss — Règles d'accessibilité globales
+// =============================================================================
+
+@use '../abstracts' as *;
+
+// Focus visible sur TOUT élément focusable, même sans classe du framework.
+:focus-visible {
+  outline: 3px solid color('focus');
+  outline-offset: 2px;
+}
+
+// Classe utilitaire : texte lu par les lecteurs d'écran, invisible à l'écran.
+.u-visually-hidden {
+  @include visually-hidden;
+}
+
+// Lien d'évitement (« Aller au contenu ») : caché jusqu'au focus clavier.
+.u-skip-link {
+  position: absolute;
+  top: space(2);
+  left: space(2);
+  z-index: 1000;
+  padding: space(2) space(4);
+  background: color('surface');
+  color: color('text');
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: none;
+  }
+}
+
+// Filet de sécurité « réduire les animations » : couvre aussi les animations
+// écrites dans l'application sans passer par les tokens de durée.
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

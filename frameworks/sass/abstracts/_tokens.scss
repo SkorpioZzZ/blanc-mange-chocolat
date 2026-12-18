@@ -1,0 +1,188 @@
+// =============================================================================
+// abstracts/_tokens.scss — Tokens de design (source de vérité)
+// -----------------------------------------------------------------------------
+// Un token est une décision de design nommée (« couleur principale »,
+// « espacement moyen ») plutôt qu'une valeur brute (#3b54d4, 16px).
+// Les composants n'utilisent JAMAIS de valeur brute : ils passent par les
+// fonctions de _functions.scss, qui renvoient des propriétés personnalisées
+// CSS (var(--ui-…)). Changer la charte = changer ce fichier, ou mieux,
+// passer des surcharges depuis l'application (voir README).
+//
+// Deux niveaux :
+//   1. $palette         : les couleurs brutes disponibles (aucun sens d'usage) ;
+//   2. $themes          : les couleurs SÉMANTIQUES (fond, texte, primaire…),
+//                         une map par thème, qui piochent dans la palette.
+// Les autres catégories (typographie, espacements…) ne dépendent pas du thème.
+//
+// ⚠️ Palette PROVISOIRE : elle sera remplacée par la charte graphique.
+// Les contrastes actuels sont vérifiés (voir README, section Accessibilité).
+// Ce fichier ne produit aucun CSS.
+// =============================================================================
+
+@use 'sass:map';
+
+// -----------------------------------------------------------------------------
+// Surcharges fournies par l'application (vides par défaut).
+// map.deep-merge permet de ne redéfinir QUE les clés voulues.
+// -----------------------------------------------------------------------------
+$palette-overrides: () !default;
+$theme-overrides: () !default;   // ('light': (...), 'dark': (...))
+$token-overrides: () !default;   // ('space': (...), 'radius': (...), ...)
+
+// -----------------------------------------------------------------------------
+// 1. Palette brute
+// -----------------------------------------------------------------------------
+$palette: map.merge(
+  (
+    'neutral-0': #ffffff,
+    'neutral-50': #f6f7f9,
+    'neutral-100': #eceef2,
+    'neutral-300': #c4c9d2,
+    'neutral-500': #6b7280,
+    'neutral-600': #4b5563,
+    'neutral-700': #374151,
+    'neutral-800': #1f2937,
+    'neutral-900': #111827,
+    'neutral-950': #0b0f17,
+
+    'brand-300': #9db0f5,
+    'brand-600': #3b54d4,
+    'brand-700': #2c3fa8,
+
+    'success-300': #7ad69a,
+    'success-700': #17703a,
+
+    'danger-300': #f4a3a3,
+    'danger-600': #c42b2b,
+  ),
+  $palette-overrides
+);
+
+// -----------------------------------------------------------------------------
+// 2. Couleurs sémantiques par thème
+// Clés communes à tous les thèmes (un thème = mêmes clés, autres valeurs).
+//   bg / surface / surface-alt : fond de page, fond des blocs, fond secondaire
+//   text / text-muted          : texte principal, texte secondaire
+//   border                     : séparateurs décoratifs
+//   border-strong              : bord des champs (contraste ≥ 3:1, RGAA)
+//   primary / primary-hover / on-primary : action principale et son texte
+//   danger / on-danger, success : états
+//   focus                      : anneau de focus clavier
+// -----------------------------------------------------------------------------
+$themes: map.deep-merge(
+  (
+    'light': (
+      'bg': map.get($palette, 'neutral-50'),
+      'surface': map.get($palette, 'neutral-0'),
+      'surface-alt': map.get($palette, 'neutral-100'),
+      'text': map.get($palette, 'neutral-900'),
+      'text-muted': map.get($palette, 'neutral-600'),
+      'border': map.get($palette, 'neutral-300'),
+      'border-strong': map.get($palette, 'neutral-500'),
+      'primary': map.get($palette, 'brand-600'),
+      'primary-hover': map.get($palette, 'brand-700'),
+      'on-primary': map.get($palette, 'neutral-0'),
+      'danger': map.get($palette, 'danger-600'),
+      'on-danger': map.get($palette, 'neutral-0'),
+      'success': map.get($palette, 'success-700'),
+      'focus': map.get($palette, 'brand-600'),
+    ),
+    'dark': (
+      'bg': map.get($palette, 'neutral-950'),
+      'surface': map.get($palette, 'neutral-900'),
+      'surface-alt': map.get($palette, 'neutral-800'),
+      'text': map.get($palette, 'neutral-100'),
+      'text-muted': map.get($palette, 'neutral-300'),
+      'border': map.get($palette, 'neutral-700'),
+      'border-strong': map.get($palette, 'neutral-500'),
+      'primary': map.get($palette, 'brand-300'),
+      'primary-hover': map.get($palette, 'neutral-100'),
+      'on-primary': map.get($palette, 'neutral-950'),
+      'danger': map.get($palette, 'danger-300'),
+      'on-danger': map.get($palette, 'neutral-950'),
+      'success': map.get($palette, 'success-300'),
+      'focus': map.get($palette, 'brand-300'),
+    ),
+  ),
+  $theme-overrides
+);
+
+// Thème appliqué quand rien n'est précisé (ni attribut, ni préférence système).
+$default-theme: 'light' !default;
+
+// -----------------------------------------------------------------------------
+// 3. Tokens indépendants du thème
+// Une map par catégorie ; chaque catégorie devient --ui-<catégorie>-<clé>.
+// -----------------------------------------------------------------------------
+$tokens: map.deep-merge(
+  (
+    'font-family': (
+      'base': (system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif),
+      'mono': (ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace),
+    ),
+    // Échelle typographique en rem : suit le réglage de taille du navigateur.
+    'font-size': (
+      'sm': 0.875rem,
+      'md': 1rem,
+      'lg': 1.25rem,
+      'xl': 1.5rem,
+      '2xl': 2rem,
+    ),
+    'font-weight': (
+      'regular': 400,
+      'semibold': 600,
+      'bold': 700,
+    ),
+    'line-height': (
+      'tight': 1.2,
+      'base': 1.5,
+    ),
+    // Espacements sur une base de 4 px (0.25rem) : 1 = 4 px, 4 = 16 px…
+    'space': (
+      '0': 0,
+      '1': 0.25rem,
+      '2': 0.5rem,
+      '3': 0.75rem,
+      '4': 1rem,
+      '6': 1.5rem,
+      '8': 2rem,
+      '12': 3rem,
+    ),
+    'radius': (
+      'sm': 0.25rem,
+      'md': 0.5rem,
+      'lg': 1rem,
+      'pill': 999px,
+    ),
+    'shadow': (
+      'sm': (0 1px 2px rgb(0 0 0 / 0.12)),
+      'md': (0 4px 12px rgb(0 0 0 / 0.15)),
+      'lg': (0 12px 32px rgb(0 0 0 / 0.2)),
+    ),
+    // Durées d'animation : remises à 0 si l'utilisateur demande moins
+    // d'animations (voir themes/_index.scss).
+    'duration': (
+      'fast': 120ms,
+      'base': 200ms,
+      'slow': 350ms,
+    ),
+    'easing': (
+      'standard': cubic-bezier(0.2, 0, 0, 1),
+    ),
+  ),
+  $token-overrides
+);
+
+// -----------------------------------------------------------------------------
+// 4. Points de rupture (mobile first : valeurs MINIMALES de largeur)
+// Pas exposés en propriétés CSS : var() ne fonctionne pas dans une media query.
+// -----------------------------------------------------------------------------
+$breakpoints: (
+  'sm': 36rem,  //  576 px : grand téléphone
+  'md': 48rem,  //  768 px : tablette
+  'lg': 64rem,  // 1024 px : ordinateur portable
+  'xl': 80rem,  // 1280 px : grand écran
+) !default;
+
+// Taille minimale d'une cible tactile (RGAA / WCAG 2.5.5) : 44 px.
+$touch-target: 2.75rem !default;

@@ -1,0 +1,4 @@
+// utilities/ : classes à usage unique (préfixe u-), chargées EN DERNIER
+// pour pouvoir surcharger les composants.
+@use 'spacing';
+@use 'display';

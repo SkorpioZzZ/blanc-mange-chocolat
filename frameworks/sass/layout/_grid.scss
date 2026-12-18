@@ -1,0 +1,59 @@
+// =============================================================================
+// layout/_grid.scss — Grille responsive à 12 colonnes (CSS Grid)
+// -----------------------------------------------------------------------------
+// Mobile first : chaque élément occupe toute la largeur (12 colonnes), puis
+// on précise sa largeur à partir d'un point de rupture.
+//
+//   <div class="l-grid">
+//     <div class="l-grid__item l-grid__item--md-6 l-grid__item--lg-4">…</div>
+//   </div>
+//   => 100 % sur mobile, 50 % dès 768 px, 33 % dès 1024 px.
+//
+// Variante .l-grid--auto : autant de colonnes que la place le permet,
+// chacune d'au moins --l-grid-min (pratique pour une liste de blocs).
+// =============================================================================
+
+@use '../abstracts' as *;
+
+$columns: 12;
+
+.l-grid {
+  display: grid;
+  grid-template-columns: repeat($columns, minmax(0, 1fr));
+  gap: space(4);
+
+  @include breakpoint-up('md') {
+    gap: space(6);
+  }
+
+  &--auto {
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--l-grid-min, 16rem), 100%), 1fr));
+  }
+}
+
+.l-grid__item {
+  grid-column: span $columns;
+
+  .l-grid--auto > & {
+    grid-column: auto;
+  }
+}
+
+// Classes générées par boucles :
+// @for parcourt 1 → 12, @each parcourt les points de rupture.
+// Résultat : .l-grid__item--6, .l-grid__item--md-6, .l-grid__item--lg-4…
+@for $i from 1 through $columns {
+  .l-grid__item--#{$i} {
+    grid-column: span $i;
+  }
+}
+
+@each $name, $min-width in $breakpoints {
+  @include breakpoint-up($name) {
+    @for $i from 1 through $columns {
+      .l-grid__item--#{$name}-#{$i} {
+        grid-column: span $i;
+      }
+    }
+  }
+}

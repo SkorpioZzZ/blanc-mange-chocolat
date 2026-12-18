@@ -1,0 +1,6 @@
+// components/ : composants d'interface (classes préfixées c-, nommage BEM).
+// Base actuelle : 3 composants. Le sujet (B5) en demande au moins 12 :
+// voir la liste « à venir » dans le README.
+@use 'button';
+@use 'panel';
+@use 'field';
