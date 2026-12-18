@@ -1,0 +1,106 @@
+// =============================================================================
+// components/_modal.scss — Fenêtre modale
+// -----------------------------------------------------------------------------
+// S'appuie sur l'élément HTML natif <dialog>. Ouverte avec dialog.showModal(),
+// elle apporte gratuitement ce qu'il faudrait sinon coder en JavaScript :
+//   - le reste de la page devient inerte (pas de clic ni de Tab derrière) ;
+//   - la touche Échap ferme la fenêtre ;
+//   - le focus revient sur le bouton d'ouverture à la fermeture ;
+//   - elle s'affiche au-dessus de tout (« top layer »), sans z-index.
+//
+//   <dialog class="c-modal" aria-labelledby="m-titre">
+//     <header class="c-modal__header">
+//       <h2 class="c-modal__title" id="m-titre">Titre</h2>
+//       <form method="dialog"><button class="c-modal__close" aria-label="Fermer">×</button></form>
+//     </header>
+//     <div class="c-modal__body">…</div>
+//     <footer class="c-modal__footer">…</footer>
+//   </dialog>
+// =============================================================================
+
+@use '../abstracts' as *;
+
+.c-modal {
+  width: min(32rem, calc(100% - #{space(8)}));
+  max-height: calc(100% - #{space(8)});
+  padding: 0;
+  background-color: color('surface');
+  color: color('text');
+  border: 1px solid color('border');
+  border-radius: token('radius', 'lg');
+  box-shadow: token('shadow', 'lg');
+
+  // Fond assombri derrière la modale (pseudo-élément natif de <dialog>).
+  &::backdrop {
+    background-color: rgb(0 0 0 / 0.55);
+  }
+
+  &[open] {
+    display: flex;
+    flex-direction: column;
+
+    @include motion-safe {
+      animation: c-modal-in token('duration', 'base') token('easing', 'standard');
+    }
+  }
+
+  &--wide {
+    width: min(48rem, calc(100% - #{space(8)}));
+  }
+
+  &__header,
+  &__body,
+  &__footer {
+    padding: space(4) space(6);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: space(4);
+    border-bottom: 1px solid color('border');
+  }
+
+  &__title {
+    font-size: token('font-size', 'lg');
+  }
+
+  &__body {
+    overflow-y: auto; // contenu long : seul le corps défile, les boutons restent visibles
+  }
+
+  &__footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: space(2);
+    border-top: 1px solid color('border');
+  }
+
+  // Bouton de fermeture : icône seule, donc aria-label obligatoire dans le HTML.
+  &__close {
+    @include touch-target;
+    @include focus-ring;
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-radius: token('radius', 'md');
+    font-size: token('font-size', 'xl');
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+      background-color: color('surface-alt');
+    }
+  }
+}
+
+@keyframes c-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(#{space(4)});
+  }
+}

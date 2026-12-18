@@ -1,0 +1,82 @@
+// =============================================================================
+// components/_avatar.scss — Avatar (image ou initiales d'une personne)
+// -----------------------------------------------------------------------------
+//   <span class="c-avatar"><img class="c-avatar__image" src="…" alt="Camille"></span>
+//   <span class="c-avatar c-avatar--lg" role="img" aria-label="Camille">CA</span>
+//
+//   Avec un indicateur d'état (le texte caché dit l'état, le point le montre) :
+//   <span class="c-avatar" role="img" aria-label="Camille, en ligne">
+//     CA<span class="c-avatar__status c-avatar__status--online"></span>
+//   </span>
+//
+// Tailles : --sm (32 px), défaut (40 px), --lg (64 px). @each génère les tailles.
+// =============================================================================
+
+@use '../abstracts' as *;
+
+$_sizes: (
+  'sm': 2rem,
+  'lg': 4rem,
+);
+
+.c-avatar {
+  --_size: 2.5rem;
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: var(--_size);
+  height: var(--_size);
+  background-color: color('surface-alt');
+  color: color('text');
+  border: 2px solid color('surface');
+  border-radius: 50%;
+  font-size: calc(var(--_size) * 0.4); // initiales proportionnelles à la taille
+  font-weight: token('font-weight', 'bold');
+  text-transform: uppercase;
+  user-select: none;
+
+  @each $name, $size in $_sizes {
+    &--#{$name} {
+      --_size: #{$size};
+    }
+  }
+
+  &__image {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover; // recadre sans déformer
+  }
+
+  // Pastille d'état en bas à droite. Forme différente selon l'état
+  // (plein / anneau) : l'information ne repose pas sur la couleur seule.
+  &__status {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 35%;
+    height: 35%;
+    border: 2px solid color('surface');
+    border-radius: 50%;
+    background-color: color('border-strong');
+
+    &--online {
+      background-color: color('success');
+    }
+
+    &--away {
+      background-color: color('surface');
+      box-shadow: inset 0 0 0 3px color('warning');
+    }
+  }
+}
+
+// Groupe d'avatars qui se chevauchent : <div class="c-avatar-group">…</div>
+.c-avatar-group {
+  display: flex;
+
+  > .c-avatar + .c-avatar {
+    margin-left: calc(var(--_size) * -0.2);
+  }
+}

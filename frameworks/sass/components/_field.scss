@@ -1,0 +1,98 @@
+// =============================================================================
+// components/_field.scss — Champ de formulaire (libellé + saisie + messages)
+// -----------------------------------------------------------------------------
+//   <div class="c-field">
+//     <label class="c-field__label" for="pseudo">
+//       Pseudo <span class="c-field__required" aria-hidden="true">*</span>
+//       <span class="u-visually-hidden">(obligatoire)</span>
+//     </label>
+//     <input class="c-field__input" id="pseudo" required
+//            aria-describedby="pseudo-hint pseudo-error" aria-invalid="true">
+//     <p class="c-field__hint" id="pseudo-hint">3 à 20 caractères.</p>
+//     <p class="c-field__error" id="pseudo-error">Ce pseudo est déjà pris.</p>
+//   </div>
+//
+// L'état d'erreur est porté par aria-invalid="true" sur le champ (lu par les
+// lecteurs d'écran), pas par une classe : le style suit la sémantique.
+// L'erreur n'est pas signalée par la couleur seule : bordure plus épaisse
+// + message texte précédé d'un symbole.
+// =============================================================================
+
+@use '../abstracts' as *;
+
+.c-field {
+  display: flex;
+  flex-direction: column;
+  gap: space(1);
+
+  &__label {
+    font-weight: token('font-weight', 'semibold');
+  }
+
+  &__required {
+    color: color('danger');
+  }
+
+  &__input {
+    @include touch-target;
+    width: 100%;
+    padding: space(2) space(3);
+    background-color: color('surface');
+    color: color('text');
+    // border-strong : contraste ≥ 3:1 avec le fond, exigé pour les contrôles.
+    border: 1px solid color('border-strong');
+    border-radius: token('radius', 'md');
+    transition: border-color token('duration', 'fast') token('easing', 'standard');
+
+    &::placeholder {
+      color: color('text-muted');
+    }
+
+    &:hover:not(:disabled) {
+      border-color: color('text');
+    }
+
+    // Focus : on garde l'anneau global (base/_accessibility) et on
+    // renforce la bordure.
+    &:focus-visible {
+      border-color: color('focus');
+    }
+
+    &:disabled {
+      background-color: color('surface-alt');
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    &[aria-invalid='true'] {
+      border: 2px solid color('danger');
+    }
+  }
+
+  // <textarea class="c-field__input c-field__input--multiline">
+  &__input--multiline {
+    min-height: 6rem;
+    resize: vertical;
+  }
+
+  &__hint {
+    font-size: token('font-size', 'sm');
+    color: color('text-muted');
+  }
+
+  &__error {
+    font-size: token('font-size', 'sm');
+    font-weight: token('font-weight', 'semibold');
+    color: color('danger');
+
+    &::before {
+      content: '⚠ ';
+    }
+
+    // Le message n'est affiché que si le champ associé est invalide.
+    // :has() évite d'ajouter du JavaScript pour montrer/cacher le message.
+    .c-field:not(:has([aria-invalid='true'])) & {
+      display: none;
+    }
+  }
+}

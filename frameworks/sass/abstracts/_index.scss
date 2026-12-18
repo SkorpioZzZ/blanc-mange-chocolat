@@ -1,0 +1,7 @@
+// abstracts/ : outils Sass (réglages, tokens, fonctions, mixins).
+// Aucun fichier de ce dossier ne produit de CSS : on peut l'importer partout
+// (@use '…/abstracts' as *) sans dupliquer de code dans le CSS final.
+@forward 'config';
+@forward 'tokens';
+@forward 'functions';
+@forward 'mixins';

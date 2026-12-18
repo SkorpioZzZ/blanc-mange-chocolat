@@ -1,0 +1,79 @@
+// =============================================================================
+// abstracts/_mixins.scss — Mixins du framework
+// -----------------------------------------------------------------------------
+// Un mixin PRODUIT des déclarations CSS réutilisables (@include nom()).
+// Ce fichier seul ne produit aucun CSS : seuls les @include en produisent.
+// =============================================================================
+
+@use 'sass:map';
+@use 'config';
+@use 'tokens';
+@use 'functions' as fn;
+
+/// Applique les styles à partir d'une largeur d'écran (mobile first).
+/// On écrit d'abord le style mobile, puis on l'enrichit pour les grands écrans.
+/// @param {String} $name - 'sm' | 'md' | 'lg' | 'xl'
+/// @example
+///   .x { flex-direction: column; @include breakpoint-up('md') { flex-direction: row; } }
+@mixin breakpoint-up($name) {
+  @media (min-width: fn.breakpoint($name)) {
+    @content;
+  }
+}
+
+/// Applique les styles EN DESSOUS d'un point de rupture (cas ponctuels).
+/// Le « - 0.02px » évite qu'à exactement 768 px les deux règles s'appliquent.
+@mixin breakpoint-down($name) {
+  @media (max-width: calc(#{fn.breakpoint($name)} - 0.02px)) {
+    @content;
+  }
+}
+
+/// Anneau de focus visible au clavier uniquement (:focus-visible),
+/// pas au clic souris. Exigence RGAA : le focus doit toujours être visible.
+/// outline plutôt que box-shadow : il reste visible en mode contraste élevé
+/// de Windows (forced-colors), où les ombres sont supprimées.
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 3px solid fn.color('focus');
+    outline-offset: 2px;
+  }
+}
+
+/// Masque un élément à l'écran mais le laisse lisible par les lecteurs d'écran
+/// (ex. texte « obligatoire » à côté d'un astérisque).
+/// display: none le cacherait AUSSI aux lecteurs d'écran.
+@mixin visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/// N'applique une animation que si l'utilisateur ne demande pas
+/// à réduire les animations (réglage de son système).
+@mixin motion-safe {
+  @media (prefers-reduced-motion: no-preference) {
+    @content;
+  }
+}
+
+/// Garantit une cible cliquable d'au moins 44 × 44 px (RGAA, écrans tactiles).
+@mixin touch-target {
+  min-width: tokens.$touch-target;
+  min-height: tokens.$touch-target;
+}
+
+/// Transforme une map de tokens en propriétés personnalisées CSS.
+/// @param {Map} $map - ex. ('sm': 0.25rem, 'md': 0.5rem)
+/// @param {String} $category - ex. 'radius' => --ui-radius-sm, --ui-radius-md
+@mixin custom-properties($map, $category) {
+  @each $key, $value in $map {
+    --#{config.$prefix}-#{$category}-#{$key}: #{$value};
+  }
+}

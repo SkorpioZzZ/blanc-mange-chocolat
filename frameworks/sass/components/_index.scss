@@ -1,0 +1,17 @@
+// components/ : composants d'interface (classes préfixées c-, nommage BEM).
+// 12 composants, l'ordre n'a pas d'importance (ils ne se surchargent pas).
+// Formulaires
+@use 'button';
+@use 'field';
+@use 'choice';
+// Contenu
+@use 'panel';
+@use 'list';
+@use 'avatar';
+@use 'badge';
+@use 'tabs';
+// Retour d'information
+@use 'notification';
+@use 'progress';
+@use 'timer';
+@use 'modal';

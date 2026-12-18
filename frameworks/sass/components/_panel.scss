@@ -1,0 +1,98 @@
+// =============================================================================
+// components/_panel.scss — Panneau (bloc de contenu encadré)
+// -----------------------------------------------------------------------------
+// Bloc encadré classique des interfaces. Son nom habituel en UI est un terme
+// réservé au jeu : le framework ne doit en contenir aucun (CLAUDE.md, règle
+// d'or + test de généricité). D'où le nom neutre « panel ».
+//
+//   <article class="c-panel">
+//     <header class="c-panel__header"><h2 class="c-panel__title">Titre</h2></header>
+//     <div class="c-panel__body">Contenu</div>
+//     <footer class="c-panel__footer">Actions</footer>
+//   </article>
+//
+// Modificateurs : --elevated (ombre), --interactive (le panneau entier est
+// cliquable : mettre un vrai <a> ou <button> dans le titre, pas un div onclick).
+// =============================================================================
+
+@use '../abstracts' as *;
+
+.c-panel {
+  display: flex;
+  flex-direction: column;
+  background-color: color('surface');
+  color: color('text');
+  border: 1px solid color('border');
+  border-radius: token('radius', 'lg');
+  overflow: hidden;
+
+  &__header,
+  &__body,
+  &__footer {
+    padding: space(4);
+
+    @include breakpoint-up('md') {
+      padding: space(6);
+    }
+  }
+
+  &__header {
+    border-bottom: 1px solid color('border');
+  }
+
+  &__title {
+    font-size: token('font-size', 'lg');
+  }
+
+  &__body {
+    flex: 1; // le pied reste en bas même si les panneaux ont des hauteurs différentes
+  }
+
+  &__footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: space(2);
+    justify-content: flex-end;
+    border-top: 1px solid color('border');
+    background-color: color('surface-alt');
+  }
+
+  // --- Modificateurs --------------------------------------------------------
+  &--elevated {
+    border-color: transparent;
+    box-shadow: token('shadow', 'md');
+  }
+
+  &--interactive {
+    position: relative;
+    transition: box-shadow token('duration', 'base') token('easing', 'standard');
+
+    &:hover {
+      box-shadow: token('shadow', 'lg');
+    }
+
+    // Le focus du lien intérieur est montré sur tout le panneau.
+    &:focus-within {
+      outline: 3px solid color('focus');
+      outline-offset: 2px;
+    }
+
+    // Technique du « lien étendu » : la zone cliquable du lien couvre le
+    // panneau, sans mettre tout le contenu dans le lien (meilleur pour les
+    // lecteurs d'écran, qui liraient sinon tout le panneau comme un lien).
+    .c-panel__title a {
+      color: inherit;
+      text-decoration: none;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+      }
+
+      &:focus-visible {
+        outline: none; // déjà montré par :focus-within sur le panneau
+      }
+    }
+  }
+}

@@ -2,26 +2,33 @@
 
 declare(strict_types=1);
 
-// Point d'entrée TEMPORAIRE : vérifie seulement que PHP répond et joint la base.
-// Il sera remplacé par le routeur du framework PHP (frameworks/php).
+// Point d'entrée unique de l'API : toutes les requêtes arrivent ici
+// (voir la commande « php -S … index.php » dans docker/php/Dockerfile).
 
-header('Content-Type: application/json; charset=utf-8');
+use Framework\Database\Database;
+use Framework\Http\Request;
+use Framework\Http\Response;
+use Framework\Kernel;
+use Framework\Routing\Router;
 
-$dsn = sprintf(
-    'pgsql:host=%s;port=%s;dbname=%s',
-    getenv('DB_HOST'),
-    getenv('DB_PORT'),
-    getenv('DB_NAME'),
-);
+require __DIR__ . '/../../../frameworks/php/autoload.php';
 
-try {
-    $pdo = new PDO($dsn, getenv('DB_USER'), getenv('DB_PASSWORD'), [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-    ]);
-    $version = $pdo->query('SHOW server_version')->fetchColumn();
-    echo json_encode(['status' => 'ok', 'php' => PHP_VERSION, 'postgres' => $version]);
-} catch (PDOException) {
-    // Ne jamais renvoyer le message brut : il peut contenir l'hôte ou l'utilisateur.
-    http_response_code(503);
-    echo json_encode(['code' => 'DB_UNAVAILABLE', 'message' => 'Base de données injoignable', 'details' => []]);
-}
+$db = Database::fromEnvironment();
+$router = new Router();
+
+$router->group('/api', function (Router $r) use ($db): void {
+    // Vérifie que l'API répond et qu'elle joint la base.
+    $r->get('/health', function () use ($db): Response {
+        try {
+            $version = $db->fetchOne('SHOW server_version')['server_version'] ?? null;
+        } catch (PDOException) {
+            // Ne jamais renvoyer le message brut : il peut contenir l'hôte ou l'utilisateur.
+            return Response::error(503, 'DB_UNAVAILABLE', 'Base de données injoignable');
+        }
+
+        return Response::json(['status' => 'ok', 'php' => PHP_VERSION, 'postgres' => $version]);
+    });
+});
+
+$kernel = new Kernel($router, debug: getenv('APP_ENV') === 'dev');
+$kernel->handle(Request::fromGlobals())->send();

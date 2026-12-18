@@ -1,0 +1,37 @@
+// =============================================================================
+// utilities/_display.scss — Affichage et texte
+// =============================================================================
+
+@use '../abstracts' as *;
+
+// .u-hidden, .u-block, .u-flex…
+@each $value in (none, block, inline-block, flex, inline-flex, grid) {
+  .u-display-#{$value} {
+    display: $value !important;
+  }
+}
+
+// Variante responsive : .u-md-display-none (caché à partir de 768 px)…
+@each $bp, $min in $breakpoints {
+  @include breakpoint-up($bp) {
+    @each $value in (none, block, flex, grid) {
+      .u-#{$bp}-display-#{$value} {
+        display: $value !important;
+      }
+    }
+  }
+}
+
+// .u-text-start, .u-text-center, .u-text-end
+@each $value in (start, center, end) {
+  .u-text-#{$value} {
+    text-align: $value !important;
+  }
+}
+
+// .u-text-muted, .u-text-danger… (couleurs sémantiques uniquement)
+@each $key in ('text', 'text-muted', 'primary', 'danger', 'success') {
+  .u-color-#{$key} {
+    color: color($key) !important;
+  }
+}

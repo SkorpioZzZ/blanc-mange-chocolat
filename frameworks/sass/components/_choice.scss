@@ -1,0 +1,70 @@
+// =============================================================================
+// components/_choice.scss — Case à cocher et bouton radio
+// -----------------------------------------------------------------------------
+// On garde les contrôles NATIFS (lus correctement par tous les lecteurs
+// d'écran, utilisables au clavier) et on les teinte avec accent-color.
+// Le libellé englobe le contrôle : cliquer sur le texte coche la case, et
+// la zone cliquable atteint 44 px de haut.
+//
+//   <label class="c-choice">
+//     <input class="c-choice__input" type="checkbox" name="son"> Activer le son
+//   </label>
+//
+//   <fieldset class="c-choice-group">
+//     <legend class="c-choice-group__legend">Difficulté</legend>
+//     <label class="c-choice"><input class="c-choice__input" type="radio" name="d"> Facile</label>
+//     <label class="c-choice"><input class="c-choice__input" type="radio" name="d"> Difficile</label>
+//   </fieldset>
+// =============================================================================
+
+@use '../abstracts' as *;
+
+.c-choice {
+  display: flex;
+  align-items: center;
+  gap: space(2);
+  min-height: 2.75rem; // cible tactile de 44 px sur toute la ligne
+  cursor: pointer;
+
+  &__input {
+    flex-shrink: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: color('primary');
+    cursor: inherit;
+
+    &:disabled {
+      cursor: not-allowed;
+    }
+  }
+
+  // Ligne désactivée : <label class="c-choice"> contenant un input disabled.
+  &:has(.c-choice__input:disabled) {
+    color: color('text-muted');
+    cursor: not-allowed;
+  }
+}
+
+// Groupe de choix : <fieldset> + <legend> donnent la question aux lecteurs d'écran.
+.c-choice-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  &__legend {
+    margin-bottom: space(1);
+    padding: 0;
+    font-weight: token('font-weight', 'semibold');
+  }
+
+  &--inline {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: space(6);
+
+    .c-choice-group__legend {
+      width: 100%;
+    }
+  }
+}

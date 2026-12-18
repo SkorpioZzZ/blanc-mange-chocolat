@@ -1,0 +1,33 @@
+// =============================================================================
+// base/_reset.scss — Remise à zéro minimale
+// On ne supprime que ce qui gêne vraiment ; on ne retire PAS les styles de
+// focus natifs (on les remplace par mieux dans _accessibility.scss).
+// =============================================================================
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box; // width inclut padding et bordure : calculs simples
+}
+
+body,
+h1, h2, h3, h4, h5, h6,
+p, figure, blockquote, dl, dd {
+  margin: 0;
+}
+
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+// Les champs n'héritent pas de la police par défaut : on corrige.
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}

@@ -1,0 +1,81 @@
+// =============================================================================
+// components/_list.scss — Liste d'éléments (personnes, résultats, réglages…)
+// -----------------------------------------------------------------------------
+//   <ul class="c-list c-list--divided">
+//     <li class="c-list__item" aria-current="true">
+//       <span class="c-avatar c-avatar--sm" role="img" aria-label="Camille">CA</span>
+//       <div class="c-list__content">
+//         <p class="c-list__primary">Camille</p>
+//         <p class="c-list__secondary">Hôte</p>
+//       </div>
+//       <div class="c-list__meta"><span class="c-badge">12</span></div>
+//     </li>
+//   </ul>
+//
+// L'élément « courant » (aria-current="true") est signalé par une barre à
+// gauche ET une graisse plus forte, pas seulement par une couleur.
+// =============================================================================
+
+@use '../abstracts' as *;
+
+.c-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__item {
+    display: flex;
+    align-items: center;
+    gap: space(3);
+    min-height: 3.5rem;
+    padding: space(2) space(3);
+    border-left: 4px solid transparent;
+
+    &[aria-current='true'] {
+      background-color: color('surface-alt');
+      border-left-color: color('primary');
+
+      .c-list__primary {
+        font-weight: token('font-weight', 'bold');
+      }
+    }
+
+    // Élément inactif (déconnecté, indisponible…) : grisé + texte explicite
+    // dans __secondary.
+    &--muted {
+      opacity: 0.6;
+    }
+  }
+
+  &__content {
+    flex: 1;
+    min-width: 0; // autorise la troncature du texte dans un conteneur flex
+  }
+
+  &__primary,
+  &__secondary {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__primary {
+    font-weight: token('font-weight', 'semibold');
+  }
+
+  &__secondary {
+    font-size: token('font-size', 'sm');
+    color: color('text-muted');
+  }
+
+  &__meta {
+    display: flex;
+    align-items: center;
+    gap: space(2);
+    flex-shrink: 0;
+  }
+
+  &--divided > .c-list__item + .c-list__item {
+    border-top: 1px solid color('border');
+  }
+}

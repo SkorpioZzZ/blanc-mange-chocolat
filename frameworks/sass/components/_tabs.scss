@@ -1,0 +1,69 @@
+// =============================================================================
+// components/_tabs.scss — Onglets
+// -----------------------------------------------------------------------------
+// Suit le motif ARIA « tabs » : les attributs ARIA portent l'état, le CSS
+// ne fait que les refléter (pas de classe « is-active »).
+//
+//   <div class="c-tabs">
+//     <div class="c-tabs__list" role="tablist" aria-label="Réglages">
+//       <button class="c-tabs__tab" role="tab" aria-selected="true"
+//               aria-controls="p1" id="t1">Général</button>
+//       <button class="c-tabs__tab" role="tab" aria-selected="false"
+//               aria-controls="p2" id="t2" tabindex="-1">Avancé</button>
+//     </div>
+//     <div class="c-tabs__panel" role="tabpanel" id="p1" aria-labelledby="t1">…</div>
+//     <div class="c-tabs__panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>…</div>
+//   </div>
+//
+// Le JavaScript (framework JS) gère : clic, flèches gauche/droite, Début/Fin,
+// mise à jour de aria-selected / tabindex / hidden.
+// =============================================================================
+
+@use '../abstracts' as *;
+
+.c-tabs {
+  &__list {
+    display: flex;
+    gap: space(1);
+    overflow-x: auto; // beaucoup d'onglets sur mobile : défilement horizontal
+    border-bottom: 1px solid color('border');
+  }
+
+  &__tab {
+    @include touch-target;
+    flex-shrink: 0;
+    padding: space(2) space(4);
+    background: transparent;
+    color: color('text-muted');
+    border: 0;
+    // Bordure basse transparente réservée : l'onglet actif ne « saute » pas.
+    border-bottom: 3px solid transparent;
+    font-weight: token('font-weight', 'semibold');
+    cursor: pointer;
+
+    &:hover {
+      color: color('text');
+      background-color: color('surface-alt');
+    }
+
+    // Focus à l'intérieur : l'outline extérieur serait coupé par overflow.
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+
+    // Onglet actif : couleur + soulignement épais + texte plus foncé.
+    &[aria-selected='true'] {
+      color: color('primary');
+      border-bottom-color: currentColor;
+    }
+  }
+
+  &__panel {
+    padding-block: space(4);
+
+    // Le panneau reçoit le focus quand il ne contient rien de focusable.
+    &:focus-visible {
+      outline-offset: 4px;
+    }
+  }
+}

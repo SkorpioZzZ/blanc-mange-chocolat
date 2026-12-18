@@ -1,0 +1,38 @@
+// =============================================================================
+// base/_typography.scss — Styles des éléments HTML de texte
+// =============================================================================
+
+@use '../abstracts' as *;
+
+body {
+  min-height: 100vh;
+  font-family: token('font-family', 'base');
+  font-size: token('font-size', 'md');
+  line-height: token('line-height', 'base');
+  color: color('text');
+  background-color: color('bg');
+}
+
+h1, h2, h3, h4 {
+  line-height: token('line-height', 'tight');
+  font-weight: token('font-weight', 'bold');
+}
+
+h1 { font-size: token('font-size', '2xl'); }
+h2 { font-size: token('font-size', 'xl'); }
+h3 { font-size: token('font-size', 'lg'); }
+
+a {
+  color: color('primary');
+  // Le lien reste souligné : l'information n'est pas portée que par la couleur.
+  text-underline-offset: 0.15em;
+
+  &:hover {
+    color: color('primary-hover');
+  }
+}
+
+code,
+pre {
+  font-family: token('font-family', 'mono');
+}
