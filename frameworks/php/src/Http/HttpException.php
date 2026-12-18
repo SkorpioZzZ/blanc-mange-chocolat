@@ -10,7 +10,7 @@ namespace Framework\Http;
  *
  * Le Kernel l'attrape et la transforme en réponse JSON au format unique.
  * Exemple dans un contrôleur :
- *   throw new HttpException(409, 'WRONG_PHASE', 'La manche n\'est plus en phase de pose');
+ *   throw new HttpException(409, 'VERSION_CONFLICT', 'La ressource a été modifiée entre-temps');
  */
 final class HttpException extends \RuntimeException
 {

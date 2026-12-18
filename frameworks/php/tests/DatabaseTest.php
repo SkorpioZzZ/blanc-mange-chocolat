@@ -54,10 +54,25 @@ return [
 
     'verrou optimiste : une version dépassée modifie 0 ligne' => function () use ($connect) {
         $db = $connect();
-        $db->execute('INSERT INTO t_test (id, nom) VALUES (4, :nom)', ['nom' => 'manche']);
+        $db->execute('INSERT INTO t_test (id, nom) VALUES (4, :nom)', ['nom' => 'brouillon']);
         $update = 'UPDATE t_test SET nom = :nom, version = version + 1 WHERE id = 4 AND version = :version';
 
-        assertSame(1, $db->execute($update, ['nom' => 'vote', 'version' => 1]), 'premier joueur');
-        assertSame(0, $db->execute($update, ['nom' => 'vote', 'version' => 1]), 'second joueur, version périmée');
+        assertSame(1, $db->execute($update, ['nom' => 'vote', 'version' => 1]), 'premier client');
+        assertSame(0, $db->execute($update, ['nom' => 'vote', 'version' => 1]), 'second client, version périmée');
+    },
+
+    'jetons : DatabaseTokenStore sur une colonne TIMESTAMPTZ' => function () use ($connect) {
+        $db = $connect();
+        $db->execute('CREATE TEMPORARY TABLE IF NOT EXISTS t_jeton (h CHAR(64) PRIMARY KEY, u BIGINT NOT NULL, e TIMESTAMPTZ NOT NULL)');
+        $db->execute('TRUNCATE t_jeton');
+        $store = new Framework\Auth\DatabaseTokenStore($db, 't_jeton', ['token_hash' => 'h', 'user_id' => 'u', 'expires_at' => 'e']);
+        $now = time();
+
+        $store->save(str_repeat('a', 64), 7, $now + 60);
+        $store->save(str_repeat('b', 64), 8, $now - 1);
+
+        assertSame(7, $store->find(str_repeat('a', 64), $now));
+        assertSame(null, $store->find(str_repeat('b', 64), $now), 'expiré');
+        assertSame(1, $store->purgeExpired($now));
     },
 ];

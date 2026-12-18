@@ -23,38 +23,38 @@ return [
 
     'convertit un paramètre {id:int} en entier' => function () use ($echoParams) {
         $router = new Router();
-        $router->get('/rooms/{id:int}', $echoParams);
+        $router->get('/articles/{id:int}', $echoParams);
 
-        $response = $router->dispatch(new Request('GET', '/rooms/42'));
+        $response = $router->dispatch(new Request('GET', '/articles/42'));
 
         assertSame('{"id":42}', $response->body, 'id doit être un nombre, pas "42"');
     },
 
     'refuse un texte pour un paramètre {id:int} (404)' => function () use ($echoParams) {
         $router = new Router();
-        $router->get('/rooms/{id:int}', $echoParams);
+        $router->get('/articles/{id:int}', $echoParams);
 
-        $e = assertThrows(HttpException::class, fn () => $router->dispatch(new Request('GET', '/rooms/abc')));
+        $e = assertThrows(HttpException::class, fn () => $router->dispatch(new Request('GET', '/articles/abc')));
 
         assertSame(404, $e->status);
     },
 
     'garde un paramètre texte en chaîne' => function () use ($echoParams) {
         $router = new Router();
-        $router->get('/rooms/code/{code}', $echoParams);
+        $router->get('/articles/code/{code}', $echoParams);
 
-        $response = $router->dispatch(new Request('GET', '/rooms/code/AB12CD'));
+        $response = $router->dispatch(new Request('GET', '/articles/code/AB12CD'));
 
         assertSame('{"code":"AB12CD"}', $response->body);
     },
 
     'lit plusieurs paramètres' => function () use ($echoParams) {
         $router = new Router();
-        $router->get('/rooms/{room:int}/rounds/{round:int}', $echoParams);
+        $router->get('/articles/{article:int}/pages/{page:int}', $echoParams);
 
-        $response = $router->dispatch(new Request('GET', '/rooms/3/rounds/7'));
+        $response = $router->dispatch(new Request('GET', '/articles/3/pages/7'));
 
-        assertSame('{"room":3,"round":7}', $response->body);
+        assertSame('{"article":3,"page":7}', $response->body);
     },
 
     'renvoie 404 pour une adresse inconnue' => function () {
@@ -69,10 +69,10 @@ return [
 
     'renvoie 405 avec les méthodes permises' => function () {
         $router = new Router();
-        $router->get('/rooms', fn () => Response::json([]));
-        $router->post('/rooms', fn () => Response::json([], 201));
+        $router->get('/articles', fn () => Response::json([]));
+        $router->post('/articles', fn () => Response::json([], 201));
 
-        $e = assertThrows(HttpException::class, fn () => $router->dispatch(new Request('DELETE', '/rooms')));
+        $e = assertThrows(HttpException::class, fn () => $router->dispatch(new Request('DELETE', '/articles')));
 
         assertSame(405, $e->status);
         assertSame(['GET', 'POST'], $e->details['allowed']);
@@ -80,10 +80,10 @@ return [
 
     'distingue GET et POST sur le même chemin' => function () {
         $router = new Router();
-        $router->get('/rooms', fn () => Response::json(['action' => 'lister']));
-        $router->post('/rooms', fn () => Response::json(['action' => 'créer'], 201));
+        $router->get('/articles', fn () => Response::json(['action' => 'lister']));
+        $router->post('/articles', fn () => Response::json(['action' => 'créer'], 201));
 
-        $response = $router->dispatch(new Request('POST', '/rooms'));
+        $response = $router->dispatch(new Request('POST', '/articles'));
 
         assertSame(201, $response->status);
         assertSame('{"action":"créer"}', $response->body);
@@ -92,13 +92,13 @@ return [
     'applique le préfixe d\'un groupe, même imbriqué' => function () {
         $router = new Router();
         $router->group('/api', function (Router $r) {
-            $r->group('/rooms', function (Router $r) {
+            $r->group('/articles', function (Router $r) {
                 $r->get('/{id:int}', fn (Request $req) => Response::json(['id' => $req->param('id')]));
             });
             $r->get('/health', fn () => Response::json(['ok' => true]));
         });
 
-        assertSame('{"id":5}', $router->dispatch(new Request('GET', '/api/rooms/5'))->body);
+        assertSame('{"id":5}', $router->dispatch(new Request('GET', '/api/articles/5'))->body);
         assertSame('{"ok":true}', $router->dispatch(new Request('GET', '/api/health'))->body);
     },
 
@@ -112,9 +112,9 @@ return [
 
     'le chemin doit correspondre en entier' => function () {
         $router = new Router();
-        $router->get('/rooms', fn () => Response::json([]));
+        $router->get('/articles', fn () => Response::json([]));
 
-        $e = assertThrows(HttpException::class, fn () => $router->dispatch(new Request('GET', '/rooms/extra')));
+        $e = assertThrows(HttpException::class, fn () => $router->dispatch(new Request('GET', '/articles/extra')));
 
         assertSame(404, $e->status);
     },
