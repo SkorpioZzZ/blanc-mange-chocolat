@@ -10,17 +10,17 @@ use Framework\Routing\Router;
 
 return [
     'décode un corps JSON' => function () {
-        $request = new Request('POST', '/rooms', body: '{"nom":"Les copains","max_joueurs":6}');
+        $request = new Request('POST', '/articles', body: '{"titre":"Bonjour","places":6}');
 
-        assertSame(['nom' => 'Les copains', 'max_joueurs' => 6], $request->json());
+        assertSame(['titre' => 'Bonjour', 'places' => 6], $request->json());
     },
 
     'un corps vide donne un tableau vide' => function () {
-        assertSame([], (new Request('POST', '/rooms'))->json());
+        assertSame([], (new Request('POST', '/articles'))->json());
     },
 
     'un JSON invalide donne une erreur 400' => function () {
-        $e = assertThrows(HttpException::class, fn () => (new Request('POST', '/rooms', body: '{nom:'))->json());
+        $e = assertThrows(HttpException::class, fn () => (new Request('POST', '/articles', body: '{nom:'))->json());
 
         assertSame(400, $e->status);
         assertSame('INVALID_JSON', $e->errorCode);
@@ -46,9 +46,9 @@ return [
 
     'le Kernel transforme un 405 en réponse avec en-tête Allow' => function () {
         $router = new Router();
-        $router->get('/rooms', fn () => Response::json([]));
+        $router->get('/articles', fn () => Response::json([]));
 
-        $response = (new Kernel($router))->handle(new Request('PUT', '/rooms'));
+        $response = (new Kernel($router))->handle(new Request('PUT', '/articles'));
 
         assertSame(405, $response->status);
         assertSame('GET', $response->headers['Allow']);
