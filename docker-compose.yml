@@ -21,6 +21,24 @@ services:
       timeout: 3s
       retries: 10
 
+  # Applique les migrations SQL (game/api/database/migrations) puis s'arrête.
+  # Seed de démo : docker compose run --rm migrate seed
+  migrate:
+    image: postgres:18-alpine
+    environment:
+      PGHOST: db
+      PGDATABASE: ${DB_NAME}
+      PGUSER: ${DB_USER}
+      PGPASSWORD: ${DB_PASSWORD}
+      PGOPTIONS: "-c client_min_messages=warning"
+    volumes:
+      - ./game/api/database:/database:ro
+      - ./docker/db/migrate.sh:/usr/local/bin/migrate.sh:ro
+    entrypoint: ["sh", "/usr/local/bin/migrate.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
   api:
     build: ./docker/php
     env_file: .env
@@ -35,8 +53,8 @@ services:
     ports:
       - "${API_PORT:-8000}:8000"
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   front:
     image: nginx:1.28-alpine

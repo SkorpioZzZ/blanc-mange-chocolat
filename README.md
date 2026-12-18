@@ -19,6 +19,10 @@ docker compose up --build
 
 Vérification rapide : `curl http://localhost:8000` doit renvoyer `{"status":"ok", ...}`.
 
+Au démarrage, le service `migrate` applique les migrations SQL (`game/api/database/migrations/`) avant de lancer l'API.
+Données de démonstration (60 joueurs, 1 000 parties terminées, environ 30 s) : `docker compose run --rm migrate seed`.
+Modèle de données : `docs/modele-donnees.md`.
+
 Arrêter : `docker compose down`. Effacer aussi la base : `docker compose down -v` (supprime le volume, donc toutes les données).
 
 ## Arborescence
