@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Game;
+
+use Framework\Auth\AuthMiddleware;
+use Framework\Auth\DatabaseTokenStore;
+use Framework\Auth\TokenStore;
+use Framework\Auth\UserStore;
+use Framework\Container\Container;
+use Framework\Database\Database;
+use Framework\Error\ErrorHandler;
+use Framework\Http\Response;
+use Framework\Kernel;
+use Framework\Middleware\CorsMiddleware;
+use Framework\Middleware\FileRateLimitStore;
+use Framework\Middleware\JsonBodyMiddleware;
+use Framework\Middleware\RateLimitMiddleware;
+use Framework\Middleware\RateLimitStore;
+use Framework\Routing\Router;
+use Game\Compte\CompteController;
+use Game\Compte\JoueurRepository;
+use PDOException;
+use RuntimeException;
+
+/**
+ * Assemble l'application : services, routes et middlewares.
+ *
+ * Séparé de public/index.php pour que les tests construisent EXACTEMENT la même
+ * application, en remplaçant seulement la base ou le stockage du débit :
+ *
+ *   $container = App::container(debug: false);
+ *   $container->instance(Database::class, $baseDeTest);
+ *   $kernel = App::kernel($container);
+ *   $response = $kernel->handle(new Request('GET', '/api/me', ...));
+ */
+final class App
+{
+    /** Essais de connexion par IP et par minute : freine la recherche d'un mot de passe par force brute. */
+    public const LOGIN_LIMIT = 10;
+
+    /** Créations de comptes (et d'invités) par IP et par heure : freine la création de comptes en masse. */
+    public const SIGNUP_LIMIT = 20;
+
+    public static function container(bool $debug): Container
+    {
+        $container = new Container();
+        $container->instance(ErrorHandler::class, new ErrorHandler($debug));
+        $container->set(Database::class, fn () => Database::fromEnvironment());
+        $container->bind(RateLimitStore::class, FileRateLimitStore::class);
+
+        // 300 requêtes par minute et par IP : l'interrogation courte (1 par seconde) reste largement en dessous.
+        $container->set(RateLimitMiddleware::class, fn (Container $c) => new RateLimitMiddleware(
+            $c->get(RateLimitStore::class),
+            limit: 300,
+            windowSeconds: 60,
+        ));
+        $container->set(CorsMiddleware::class, fn () => new CorsMiddleware(
+            array_filter(array_map('trim', explode(',', (string) getenv('CORS_ALLOWED_ORIGINS')))),
+        ));
+
+        // Comptes : le framework fournit l'authentification, le jeu fournit la table.
+        $container->bind(UserStore::class, JoueurRepository::class);
+        $container->set(TokenStore::class, fn (Container $c) => new DatabaseTokenStore(
+            $c->get(Database::class),
+            table: 'session',
+            columns: ['token_hash' => 'jeton_hash', 'user_id' => 'joueur_id', 'expires_at' => 'expire_a'],
+        ));
+
+        return $container;
+    }
+
+    public static function kernel(Container $container): Kernel
+    {
+        $router = new Router($container);
+        $limits = $container->get(RateLimitStore::class);
+
+        $router->group('/api', function (Router $r) use ($container, $limits): void {
+            $r->get('/health', fn () => self::health($container->get(Database::class)));
+
+            // Routes publiques : pas de jeton demandé.
+            $signup = new RateLimitMiddleware($limits, limit: self::SIGNUP_LIMIT, windowSeconds: 3600, name: 'signup');
+            $r->post('/auth/register', [CompteController::class, 'register'])->middleware($signup);
+            $r->post('/auth/guest', [CompteController::class, 'guest'])->middleware($signup);
+            $r->post('/auth/login', [CompteController::class, 'login'])
+                ->middleware(new RateLimitMiddleware($limits, limit: self::LOGIN_LIMIT, windowSeconds: 60, name: 'login'));
+
+            // Routes protégées : AuthMiddleware renvoie 401 sans jeton valide.
+            $r->group('', function (Router $r): void {
+                $r->post('/auth/logout', [CompteController::class, 'logout']);
+                $r->get('/me', [CompteController::class, 'me']);
+                $r->patch('/me', [CompteController::class, 'update']);
+                $r->delete('/me', [CompteController::class, 'delete']);
+            }, middleware: [AuthMiddleware::class]);
+        });
+
+        // Ordre des middlewares globaux : CORS d'abord, pour que même un 429 ou un 415
+        // porte les en-têtes CORS et reste lisible par le front.
+        return new Kernel($router, middleware: [
+            CorsMiddleware::class,
+            RateLimitMiddleware::class,
+            JsonBodyMiddleware::class,
+        ], container: $container, errors: $container->get(ErrorHandler::class));
+    }
+
+    /** Vérifie que l'API répond et qu'elle joint la base. */
+    private static function health(Database $db): Response
+    {
+        try {
+            $version = $db->fetchOne('SHOW server_version')['server_version'] ?? null;
+        } catch (PDOException|RuntimeException) {
+            // Ne jamais renvoyer le message brut : il peut contenir l'hôte ou l'utilisateur.
+            return Response::error(503, 'DB_UNAVAILABLE', 'Base de données injoignable');
+        }
+
+        return Response::json(['status' => 'ok', 'php' => PHP_VERSION, 'postgres' => $version]);
+    }
+}
