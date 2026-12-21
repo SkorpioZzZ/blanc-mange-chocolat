@@ -168,6 +168,12 @@ final class RoomRepository
         );
     }
 
+    /** Augmente la version sans changer le statut : un joueur a posé, voté, une étape a changé… */
+    public function bump(int $roomId): void
+    {
+        $this->db->execute('UPDATE room SET version = version + 1 WHERE id = :id', ['id' => $roomId]);
+    }
+
     /** Présence : le joueur vient d'interroger l'état de la room. Ne change pas la version. */
     public function touch(int $roomId, int $joueurId): void
     {

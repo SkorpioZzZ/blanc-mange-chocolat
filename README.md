@@ -20,6 +20,7 @@ docker compose up --build
 Vérification rapide : `curl http://localhost:8000/api/health` doit renvoyer `{"status":"ok", ...}`.
 
 Au démarrage, le service `migrate` applique les migrations SQL (`game/api/database/migrations/`) avant de lancer l'API.
+Le jeu de cartes de secours est chargé à chaque lancement (il faut des cartes pour jouer).
 Données de démonstration (60 joueurs, 1 000 parties terminées, environ 30 s) : `docker compose run --rm migrate seed`.
 Modèle de données : `docs/modele-donnees.md`.
 

@@ -31,6 +31,11 @@ for fichier in "$DIR"/migrations/*.sql; do
 done
 echo "migrations à jour"
 
+# Jeu de cartes de secours : données de référence, indispensables pour lancer une partie
+# (SKO-31). Toujours appliqué ; sans effet s'il est déjà chargé (ON CONFLICT DO NOTHING).
+$PSQL -1 -f "$DIR/seeds/001_cartes_secours.sql"
+echo "cartes de secours à jour"
+
 if [ "${1:-}" = "seed" ]; then
     for fichier in "$DIR"/seeds/*.sql; do
         echo "seed $(basename "$fichier")"

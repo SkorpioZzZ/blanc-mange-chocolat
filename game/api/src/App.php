@@ -21,6 +21,7 @@ use Framework\Middleware\RateLimitStore;
 use Framework\Routing\Router;
 use Game\Compte\CompteController;
 use Game\Compte\JoueurRepository;
+use Game\Partie\PartieController;
 use Game\Room\RoomController;
 use PDOException;
 use RuntimeException;
@@ -108,6 +109,11 @@ final class App
                 $r->post('/rooms/{roomId:int}/start', [RoomController::class, 'start']);
                 $r->post('/rooms/{roomId:int}/leave', [RoomController::class, 'leave']);
                 $r->get('/rooms/{roomId:int}/state', [RoomController::class, 'poll']);
+
+                // Partie (SKO-31).
+                $r->get('/rooms/{roomId:int}/hand', [PartieController::class, 'hand']);
+                $r->post('/rooms/{roomId:int}/rounds/{roundId:int}/answers', [PartieController::class, 'answer']);
+                $r->post('/rooms/{roomId:int}/rounds/{roundId:int}/votes', [PartieController::class, 'vote']);
             }, middleware: [AuthMiddleware::class]);
         });
 
