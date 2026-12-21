@@ -447,6 +447,11 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/WrongPhase' }
+        '503':
+          description: Aucun jeu de cartes en base (`NO_CARDS`) - le seed 001 n'a pas été chargé
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 
   /api/rooms/{roomId}/leave:
     post:
@@ -607,11 +612,12 @@ paths:
           description: Vote enregistré
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  propositionId: { type: integer }
-                  recuAt: { type: string, format: date-time }
+              schema: { $ref: '#/components/schemas/AnswerReceipt' }
+        '200':
+          description: Même vote déjà enregistré (envoi en double, idempotence)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AnswerReceipt' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -1123,7 +1129,17 @@ components:
         type: { $ref: '#/components/schemas/RoundType' }
         statut: { $ref: '#/components/schemas/RoundStatus' }
         estDepartage: { type: boolean }
+        modeEffectif:
+          type: string
+          enum: [juge, collectif]
+          description: |
+            Mode de CETTE manche. Égal au mode de la room, sauf en départage d'une room en mode Juge
+            quand tous les joueurs sont à égalité : la manche se joue alors en Collectif.
         jugeId: { type: integer, description: 'Identifiant du joueur juge (comme aPose et aVote), pas de sa participation' }
+        poseurs:
+          type: array
+          description: Joueurs attendus pour la pose (sans le juge en mode Juge ; seulement les ex æquo en départage)
+          items: { type: integer }
         carteNoire: { $ref: '#/components/schemas/BlackCard' }
         phaseEndsAt:
           type: string
@@ -1164,6 +1180,7 @@ components:
       properties:
         roundId: { type: integer }
         statut: { type: string, enum: [terminee, annulee] }
+        type: { $ref: '#/components/schemas/RoundType' }
         propositionGagnanteId: { type: integer, nullable: true }
         auteurs:
           type: array
