@@ -110,11 +110,11 @@ sequenceDiagram
     Note over DB: room 42 : 7 joueurs sur 8
     E->>PA: POST /api/rooms/42/join
     F->>PB: POST /api/rooms/42/join
-    PA->>DB: BEGIN ; SELECT … FROM room WHERE id = 42 FOR UPDATE
+    PA->>DB: BEGIN puis SELECT … FROM room WHERE id = 42 FOR UPDATE
     DB-->>PA: verrou accordé
-    PB->>DB: BEGIN ; SELECT … FROM room WHERE id = 42 FOR UPDATE
+    PB->>DB: BEGIN puis SELECT … FROM room WHERE id = 42 FOR UPDATE
     Note over PB,DB: Fred attend : le verrou est pris
-    PA->>DB: compte les joueurs : 7 < 8, INSERT participation, version + 1
+    PA->>DB: compte les joueurs : 7 inférieur à 8, INSERT participation, version + 1
     PA->>DB: COMMIT (verrou relâché)
     PA-->>E: 200 OK
     DB-->>PB: verrou accordé, Fred lit l'état APRÈS Eve
@@ -166,9 +166,9 @@ sequenceDiagram
     Note over A,B: 20:00:00,2 : les deux navigateurs interrogent
     A->>PA: GET /api/rooms/42/state?since=57
     B->>PB: POST /api/rooms/42/rounds/3/answers (pose tardive)
-    PA->>DB: lecture rapide : echeance_a <= clock_timestamp() ? oui
-    PA->>DB: BEGIN ; SELECT … FROM room FOR UPDATE
-    PB->>DB: BEGIN ; SELECT … FROM room FOR UPDATE
+    PA->>DB: lecture rapide : echeance_a ≤ clock_timestamp() ? oui
+    PA->>DB: BEGIN puis SELECT … FROM room FOR UPDATE
+    PB->>DB: BEGIN puis SELECT … FROM room FOR UPDATE
     Note over PB,DB: Axel attend le verrou
     PA->>DB: revérifie : toujours échue → statut = vote, nouvelle échéance +45 s, version 58
     PA->>DB: COMMIT
