@@ -80,4 +80,26 @@ final class Client
 
         return [$r['body']['token'], $r['body']['joueur']['id']];
     }
+
+    /**
+     * Crée une room avec des réglages valides (modifiables par $overrides) et renvoie son RoomDetail.
+     *
+     * @param array<string, mixed> $overrides
+     */
+    public function createRoom(string $token, array $overrides = []): array
+    {
+        $r = $this->send('POST', '/api/rooms', [
+            'nom' => 'Soirée test',
+            'visibilite' => 'publique',
+            'mode' => 'juge',
+            'contenu' => 'classique',
+            'finType' => 'manches',
+            'finValeur' => 5,
+            'maxJoueurs' => 6,
+            ...$overrides,
+        ], $token);
+        assertSame(201, $r['status'], 'création de room : ' . json_encode($r['body']));
+
+        return $r['body'];
+    }
 }
