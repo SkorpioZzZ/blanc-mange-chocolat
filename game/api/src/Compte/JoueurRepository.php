@@ -142,6 +142,7 @@ final class JoueurRepository implements UserStore
         ];
     }
 
+    /** INSERT commun aux comptes et aux invités. RETURNING id renvoie l'identifiant créé par la base. */
     private function insert(string $pseudo, string $type, ?string $hash): int
     {
         try {

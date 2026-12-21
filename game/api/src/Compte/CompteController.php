@@ -30,9 +30,16 @@ use Framework\Validation\Validator;
  */
 final class CompteController
 {
-    /** Même règle que le schéma Pseudo de l'OpenAPI et que le CHECK de la base (0006). */
+    /**
+     * Règles du pseudo, lues de gauche à droite :
+     * obligatoire | texte | entre 3 et 20 caractères | seulement lettres, chiffres, « _ » et « - ».
+     * Même règle que le schéma Pseudo de l'OpenAPI et que le CHECK de la base (0006) :
+     * la base est le dernier filet de sécurité, mais c'est ici qu'on renvoie un message clair (422).
+     */
     private const PSEUDO = 'required|string|between:3,20|regex:/^[A-Za-z0-9_-]+$/';
 
+    // Le conteneur (Container) lit ce constructeur et fournit tout seul chaque objet demandé :
+    // c'est l'« autowiring ». Le contrôleur ne fait jamais « new » lui-même.
     public function __construct(
         private readonly Authenticator $auth,
         private readonly TokenService $tokens,
@@ -43,14 +50,19 @@ final class CompteController
 
     public function register(Request $request): Response
     {
+        // 1. Vérifier les données reçues. En cas d'erreur, validate() lance une 422 et on s'arrête là.
+        //    $data ne contient QUE les champs listés : un champ en trop envoyé par un tricheur est jeté.
         $data = $this->validator->validate(self::body($request), [
             'pseudo' => self::PSEUDO,
             // Longueur du mot de passe vérifiée par l'Authenticator (8 caractères à 72 octets).
             'password' => 'required|string',
         ]);
 
+        // 2. Créer le compte. L'Authenticator (framework) hache le mot de passe avec bcrypt :
+        //    la base ne contient jamais le mot de passe lui-même, seulement son « empreinte ».
         $id = (int) $this->auth->register($data['pseudo'], $data['password']);
 
+        // 3. Le joueur est connecté tout de suite : on lui donne un jeton (201 = « créé »).
         return $this->session($id, 201);
     }
 
@@ -63,6 +75,8 @@ final class CompteController
             'password' => 'required|string',
         ]);
 
+        // Si le pseudo n'existe pas OU si le mot de passe est faux, login() lance la MÊME
+        // erreur 401. Un pirate ne peut donc pas tester des pseudos pour savoir lesquels existent.
         $result = $this->auth->login($data['pseudo'], $data['password']);
 
         return $this->sessionResponse((int) $result['user_id'], $result['token'], $result['expires_at'], 200);
@@ -72,6 +86,7 @@ final class CompteController
     {
         $data = $this->validator->validate(self::body($request), ['pseudo' => self::PSEUDO]);
 
+        // Un invité n'a pas de mot de passe : il garde son jeton tant qu'il est valable (8 h).
         try {
             $id = $this->joueurs->createGuest($data['pseudo']);
         } catch (IdentifierTakenException) {
@@ -86,6 +101,7 @@ final class CompteController
         // AuthMiddleware a déjà vérifié le jeton et l'a rangé dans la requête.
         $this->auth->logout($request->attribute(AuthMiddleware::TOKEN));
 
+        // 204 = « c'est fait, rien à renvoyer » : pas de corps dans la réponse.
         return new Response(204, '');
     }
 
