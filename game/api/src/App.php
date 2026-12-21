@@ -21,6 +21,7 @@ use Framework\Middleware\RateLimitStore;
 use Framework\Routing\Router;
 use Game\Compte\CompteController;
 use Game\Compte\JoueurRepository;
+use Game\Room\RoomController;
 use PDOException;
 use RuntimeException;
 
@@ -42,6 +43,9 @@ final class App
 
     /** Créations de comptes (et d'invités) par IP et par heure : freine la création de comptes en masse. */
     public const SIGNUP_LIMIT = 20;
+
+    /** Essais de code d'invitation par IP et par minute : rend impossible de deviner un code au hasard. */
+    public const JOIN_CODE_LIMIT = 10;
 
     public static function container(bool $debug): Container
     {
@@ -94,11 +98,23 @@ final class App
             // Routes protégées : AuthMiddleware lit l'en-tête « Authorization: Bearer <jeton> »,
             // renvoie 401 si le jeton est absent, inconnu ou expiré, sinon range l'id du joueur
             // dans la requête pour le contrôleur.
-            $r->group('', function (Router $r): void {
+            $r->group('', function (Router $r) use ($limits): void {
                 $r->post('/auth/logout', [CompteController::class, 'logout']);
                 $r->get('/me', [CompteController::class, 'me']);
                 $r->patch('/me', [CompteController::class, 'update']);
                 $r->delete('/me', [CompteController::class, 'delete']);
+
+                // Lobby et salle d'attente (SKO-30).
+                $r->get('/rooms', [RoomController::class, 'index']);
+                $r->post('/rooms', [RoomController::class, 'create']);
+                $r->post('/rooms/join', [RoomController::class, 'joinByCode'])
+                    ->middleware(new RateLimitMiddleware($limits, limit: self::JOIN_CODE_LIMIT, windowSeconds: 60, name: 'join-code'));
+                $r->post('/rooms/{roomId:int}/join', [RoomController::class, 'joinPublic']);
+                $r->get('/rooms/{roomId:int}', [RoomController::class, 'show']);
+                $r->put('/rooms/{roomId:int}/ready', [RoomController::class, 'ready']);
+                $r->post('/rooms/{roomId:int}/start', [RoomController::class, 'start']);
+                $r->post('/rooms/{roomId:int}/leave', [RoomController::class, 'leave']);
+                $r->get('/rooms/{roomId:int}/state', [RoomController::class, 'poll']);
             }, middleware: [AuthMiddleware::class]);
         });
 
