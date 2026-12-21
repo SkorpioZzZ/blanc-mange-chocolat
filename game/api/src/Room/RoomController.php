@@ -171,6 +171,7 @@ final class RoomController
         $this->moteur->avancer($roomId);
         $room = $this->rooms->find($roomId);
 
+        // Le navigateur a déjà la dernière version : réponse de quelques octets (sobriété).
         if ($since !== null && $since === (int) $room['version']) {
             return Response::json(['changed' => false, 'version' => (int) $room['version'], 'serverTime' => self::now()]);
         }
@@ -228,6 +229,8 @@ final class RoomController
                 'score' => (int) $p['score'],
             ], $players),
         ];
+        // Le code d'invitation n'est montré qu'à l'hôte : c'est lui qui le partage.
+        // Un joueur qui a seulement rejoint ne peut pas le diffuser depuis l'API.
         if ($host !== null && (int) $host['joueur_id'] === $viewerId) {
             $detail['codeInvitation'] = $room['code'];
         }

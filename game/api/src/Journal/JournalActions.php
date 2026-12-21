@@ -64,7 +64,9 @@ final class JournalActions
         }
         $binary = (string) inet_pton($ip);
 
+        // inet_pton transforme le texte « 203.0.113.57 » en 4 octets bruts.
         // 4 octets = IPv4 : on garde 3 octets. 16 octets = IPv6 : on garde 6 octets (48 bits).
+        // Les octets retirés sont remplacés par des zéros, puis inet_ntop refait le texte.
         $kept = strlen($binary) === 4 ? 3 : 6;
 
         return (string) inet_ntop(substr($binary, 0, $kept) . str_repeat("\0", strlen($binary) - $kept));
