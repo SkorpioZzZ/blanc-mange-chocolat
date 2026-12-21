@@ -44,6 +44,8 @@ final class LobbyService
      */
     public function create(int $joueurId, array $settings): int
     {
+        // transaction() = « tout ou rien » : si une étape échoue, toutes les précédentes sont
+        // annulées. Jamais de room créée sans hôte, par exemple.
         return $this->db->transaction(function () use ($joueurId, $settings): int {
             $this->rooms->lockPlayer($joueurId);
             $this->assertFree($joueurId, null);
@@ -113,6 +115,8 @@ final class LobbyService
             }
 
             // Cartes, mains et première manche : moteur de partie (SKO-31).
+            // update() augmente aussi room.version : au prochain appel à /state, chaque
+            // navigateur voit que la version a changé et affiche la partie.
             $this->rooms->update($roomId, 'en_cours');
         });
     }
@@ -168,6 +172,9 @@ final class LobbyService
             return $roomId;
         }
 
+        // Ordre des vérifications : d'abord le joueur (déjà ailleurs ?), puis la room (lancée ? pleine ?).
+        // Le comptage des joueurs est fiable car la room est verrouillée : personne ne peut
+        // entrer entre le moment où on compte et le moment où on ajoute le joueur.
         $this->assertFree($joueurId, $roomId);
         if ($room['statut'] === 'en_cours') {
             throw new HttpException(409, 'ROOM_STARTED', 'La partie a déjà commencé');
@@ -187,6 +194,7 @@ final class LobbyService
     private function refreshWaitingStatus(array $room): void
     {
         $players = $this->rooms->participants((int) $room['id']);
+        // « Tout le monde est prêt » = la liste des joueurs PAS prêts est vide.
         $allReady = $players !== [] && array_filter($players, static fn ($p) => !$p['est_prete']) === [];
         $statut = count($players) >= self::MIN_PLAYERS && $allReady ? 'prete' : 'attente';
 
