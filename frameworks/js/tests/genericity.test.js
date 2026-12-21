@@ -11,7 +11,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, dirname, relative } from 'node:path';
+import { join, dirname, relative, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const FRAMEWORKS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -35,8 +35,9 @@ function* walk(dir) {
 test('JS-32 aucun terme métier dans frameworks/', () => {
   const offenders = [];
   for (const file of walk(FRAMEWORKS_DIR)) {
-    // Ce fichier contient la liste elle-même : on l'ignore.
-    if (file === fileURLToPath(import.meta.url)) continue;
+    // Les tests de généricité (celui-ci et GenericityTest.php du framework PHP)
+    // contiennent la liste des termes interdits elle-même : on les ignore.
+    if (/genericity/i.test(basename(file))) continue;
     readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
       const match = line.match(pattern);
       if (match) offenders.push(`${relative(FRAMEWORKS_DIR, file)}:${index + 1} « ${match[0]} »`);

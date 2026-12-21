@@ -23,6 +23,15 @@ Au démarrage, le service `migrate` applique les migrations SQL (`game/api/datab
 Données de démonstration (60 joueurs, 1 000 parties terminées, environ 30 s) : `docker compose run --rm migrate seed`.
 Modèle de données : `docs/modele-donnees.md`.
 
+Tests :
+
+```bash
+docker compose exec api php frameworks/php/tests/run.php   # framework PHP
+docker compose exec api php game/api/tests/run.php         # API du jeu, sur une base séparée <DB_NAME>_test
+```
+
+Les tests de l'API du jeu créent et vident leur propre base (`bmc_test` par défaut) : la base de développement n'est jamais touchée.
+
 Arrêter : `docker compose down`. Effacer aussi la base : `docker compose down -v` (supprime le volume, donc toutes les données).
 
 ## Arborescence
