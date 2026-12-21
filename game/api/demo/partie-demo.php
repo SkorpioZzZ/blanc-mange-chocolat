@@ -169,6 +169,7 @@ while (true) {
     dire("  juge : {$nom($r['jugeId'])} · mode de la manche : {$r['modeEffectif']} · pose : {$reste} s au minuteur du serveur");
 
     // Pose : chaque joueur attendu choisit des cartes de SA main au hasard.
+    // Chacun demande sa main avec son propre jeton : le serveur ne lui montre que ses cartes.
     dire(PHP_EOL . '  Pose');
     foreach ($r['poseurs'] as $id) {
         $main = appel('GET', "/api/rooms/{$roomId}/hand", jeton: $joueurs[$id]['jeton'])[1]['cartes'];
@@ -184,6 +185,7 @@ while (true) {
     foreach ($s['round']['propositions'] as $i => $p) {
         dire('    [' . chr(65 + $i) . '] ' . phrase($s['round']['carteNoire']['texte'], $p['cartes']));
     }
+    // Mode Juge : seul le juge choisit. Mode Collectif : tout le monde vote (jamais pour soi).
     $votants = $s['round']['modeEffectif'] === 'juge' ? [$s['round']['jugeId']] : $ids;
     foreach ($votants as $id) {
         $vu = etat($roomId, $joueurs[$id]['jeton'])['round'];
