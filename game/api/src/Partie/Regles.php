@@ -70,6 +70,8 @@ final class Regles
             return $votes[$juge] ?? null;
         }
 
+        // array_count_values compte combien de fois chaque proposition a été votée :
+        // [10 => 2, 20 => 1] veut dire « 10 a 2 voix, 20 en a 1 ».
         $voix = array_count_values($votes);
         if ($voix === []) {
             return null;
@@ -120,6 +122,7 @@ final class Regles
 
         $points = [['participation' => $auteurs[$designee], 'motif' => 'victoire', 'points' => 1]];
 
+        // Les propositions arrivent triées par heure de réception : la première est la plus rapide.
         $premiere = $propositions[0]['id'];
         $recompensee = $mode === 'juge' ? $premiere === $designee : in_array($premiere, $votes, true);
         if (!$estDepartage && $recompensee) {

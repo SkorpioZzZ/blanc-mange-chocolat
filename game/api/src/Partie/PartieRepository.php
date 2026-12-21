@@ -74,6 +74,8 @@ final class PartieRepository
                  WHERE c.room_id = :room AND c.couleur = 'blanche' AND c.active
                    AND NOT EXISTS (SELECT 1 FROM main_carte mc WHERE mc.carte_id = c.id)
                  ORDER BY random() LIMIT :n",
+                // NOT EXISTS : une carte déjà donnée à quelqu'un ne peut pas être redonnée.
+                // ORDER BY random() : on pioche au hasard, comme dans un paquet mélangé.
                 ['p' => $j['id'], 'room' => $roomId, 'n' => $manque],
             );
         }
@@ -315,6 +317,8 @@ final class PartieRepository
      */
     public function aFaireAvancer(int $roomId): bool
     {
+        // Une seule requête qui répond « oui / non ». Elle est lancée à chaque interrogation
+        // (une par seconde et par joueur), donc elle doit rester légère et ne rien verrouiller.
         $row = $this->db->fetchOne(
             "SELECT r.statut = 'en_cours' AND (
                  EXISTS (SELECT 1 FROM manche m WHERE m.room_id = r.id AND m.statut NOT IN ('terminee', 'annulee')

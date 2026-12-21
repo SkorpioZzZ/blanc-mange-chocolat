@@ -69,11 +69,17 @@ final class MoteurPartie
      */
     public function avancer(int $roomId): void
     {
+        // 1. Coup d'œil rapide, SANS verrou : un minuteur est-il dépassé ?
+        //    La plupart du temps non, et on repart tout de suite.
         if (!$this->parties->aFaireAvancer($roomId)) {
             return;
         }
+        // 2. Oui : on prend le verrou de la room, puis on revérifie DANS le verrou.
+        //    Pourquoi revérifier ? Deux navigateurs ont pu voir l'échéance en même temps.
+        //    Le premier fait avancer la manche ; le second attend le verrou, puis trouve
+        //    une manche déjà avancée (nouvelle échéance pas encore dépassée) : il ne fait rien.
         $this->db->transaction(function () use ($roomId): void {
-            $room = $this->rooms->lock($roomId);
+            $room = $this->rooms->lock($roomId); // SELECT … FOR UPDATE : les autres attendent ici
             if ($room !== null) {
                 $this->avancerVerrouille($room);
             }
@@ -92,6 +98,8 @@ final class MoteurPartie
         return $this->db->transaction(function () use ($joueurId, $roomId, $mancheId, $cartes): array {
             [$room, $moi, $manche, $expirees] = $this->preparerAction($joueurId, $roomId, $mancheId);
 
+            // Idempotence : on regarde d'abord si ce joueur a DÉJÀ posé. Si le réseau est lent,
+            // le navigateur peut renvoyer la même requête : on ne doit pas la compter deux fois.
             $deja = $this->propositionDe($mancheId, (int) $moi['id']);
             if ($deja !== null) {
                 // Même proposition renvoyée : 200 sans rien refaire. Autre proposition : refus.
@@ -101,8 +109,10 @@ final class MoteurPartie
                 throw new HttpException(409, 'ALREADY_ANSWERED', 'Vous avez déjà posé une proposition pour cette manche');
             }
 
+            // La manche est-elle encore à l'étape « pose » ? Sinon 409 (TIME_UP ou WRONG_PHASE).
             $contexte = $this->contexte($room, $manche);
             $this->assertEtape($manche, 'pose', $expirees, in_array((int) $moi['id'], $contexte['poseurs'], true));
+            // Ce joueur a-t-il le droit de poser ? (pas le juge en mode Juge, seulement les ex æquo en départage)
             if (!in_array((int) $moi['id'], $contexte['poseurs'], true)) {
                 throw $contexte['exAequo'] !== null && !in_array((int) $moi['id'], $contexte['exAequo'], true)
                     ? new HttpException(403, 'NOT_IN_TIEBREAK', 'Seuls les joueurs à égalité posent pendant la manche de départage')
@@ -113,13 +123,17 @@ final class MoteurPartie
             }
 
             // Chaque carte doit être dans MA main, pas encore jouée, et une seule fois.
+            // Le serveur ne croit jamais le navigateur : il relit la main en base.
+            // $main : identifiant de la carte => identifiant de la ligne main_carte
             $main = array_column($this->parties->main((int) $moi['id']), 'main_carte_id', 'id');
             if (count(array_unique($cartes)) !== count($cartes) || array_diff($cartes, array_keys($main)) !== []) {
                 throw new HttpException(422, 'CARD_NOT_IN_HAND', 'Carte absente de votre main ou utilisée deux fois');
             }
 
+            // Enregistrement. L'heure de réception est prise par PostgreSQL à cet instant :
+            // c'est elle qui décide du bonus de rapidité, jamais l'heure du navigateur.
             $reponse = $this->parties->poser($mancheId, (int) $moi['id'], array_map(static fn (int $id) => $main[$id], $cartes));
-            $this->rooms->bump($roomId);
+            $this->rooms->bump($roomId); // version + 1 : les autres navigateurs verront « X a posé »
 
             // Tous les joueurs attendus ont posé : on passe au vote sans attendre le minuteur.
             $ontPose = array_column($this->parties->propositions($mancheId), 'auteur');
@@ -142,6 +156,7 @@ final class MoteurPartie
             [$room, $moi, $manche, $expirees] = $this->preparerAction($joueurId, $roomId, $mancheId);
             $moiId = (int) $moi['id'];
 
+            // Idempotence, comme pour la pose : même vote renvoyé = 200, autre vote = 409.
             $deja = $this->parties->vote($mancheId, $moiId);
             if ($deja !== null) {
                 if ((int) $deja['reponse_id'] === $propositionId) {
@@ -166,6 +181,7 @@ final class MoteurPartie
 
             $recu = $this->parties->voter($mancheId, $moiId, $propositionId);
             $this->rooms->bump($roomId);
+            // Dernière voix attendue ? Alors on n'attend pas la fin des 45 s : résultat tout de suite.
             if ($this->voteComplet($contexte, $mancheId)) {
                 $this->resoudre($room, $manche, $contexte);
             }
@@ -195,6 +211,8 @@ final class MoteurPartie
      */
     public function contexte(array $room, array $manche): array
     {
+        // Rien de tout ça n'est stocké : on le recalcule à chaque fois à partir de la base.
+        // Avantage : impossible d'avoir une colonne « mode » qui contredirait les scores.
         $presents = $this->presents((int) $room['id']);
         $juge = (int) $manche['juge_id'];
         // Les ex æquo se calculent SANS les points de cette manche : ainsi le contexte reste le
@@ -226,6 +244,7 @@ final class MoteurPartie
         $moi = $this->rooms->membership($roomId, $joueurId)
             ?? throw new HttpException(403, 'NOT_MEMBER', 'Vous n\'êtes pas membre de cette room');
 
+        // Ordre important : verrou → membre ? → minuteurs → manche demandée.
         // D'abord rattraper les minuteurs : une pose reçue après l'échéance doit voir la
         // manche déjà passée au vote, et être refusée.
         $expirees = $this->avancerVerrouille($room);
@@ -265,6 +284,9 @@ final class MoteurPartie
         $roomId = (int) $room['id'];
         $expirees = [];
 
+        // Boucle : si personne n'a interrogé pendant longtemps, plusieurs échéances ont pu
+        // passer (fin de pose, puis fin de vote…). On les rattrape une par une. Chaque
+        // nouvelle échéance part de MAINTENANT, pas de l'ancienne : on ne « saute » pas de manche.
         for ($i = 0; $i < self::ETAPES_MAX && $room['statut'] === 'en_cours'; $i++) {
             if ($this->verifierEffectif($room)) {
                 break; // partie abandonnée
@@ -292,6 +314,10 @@ final class MoteurPartie
         $connectes = count(array_filter($this->parties->participations($roomId), static fn ($p) => $p['connecte']));
         $sous = $connectes < Regles::MIN_JOUEURS;
 
+        // Trois cas :
+        //  - on vient de passer sous 3 joueurs : on note l'heure (le compte des 120 s démarre) ;
+        //  - on est remonté à 3 ou plus : on efface l'heure (le compte s'arrête) ;
+        //  - on est sous 3 depuis plus de 120 s : la partie est abandonnée.
         if ($sous && $room['sous_effectif_depuis'] === null) {
             $this->parties->marquerSousEffectif($roomId, true);
             $this->rooms->bump($roomId);
@@ -311,6 +337,7 @@ final class MoteurPartie
         return false;
     }
 
+    /** Que faire quand le minuteur de l'étape en cours est écoulé ? Dépend de l'étape. */
     private function finDeMinuteur(array $room, array $manche): void
     {
         $mancheId = (int) $manche['id'];
@@ -364,6 +391,7 @@ final class MoteurPartie
         $votes = $this->parties->votes($mancheId);
         $designee = Regles::designer($propositions, $votes, (int) $manche['juge_id'], $manche['type'], $contexte['mode']);
 
+        // Regles dit QUI gagne et COMBIEN ; le moteur se contente d'écrire en base.
         $totaux = $this->parties->totaux((int) $room['id']);
         foreach (Regles::points($propositions, $votes, $designee, $manche['type'], $contexte['mode'], $manche['est_departage']) as $p) {
             // Éliminatoire : « jamais en dessous de 0 ». Un joueur à 0 ne perd rien.
@@ -399,6 +427,8 @@ final class MoteurPartie
         $this->parties->completerMains($roomId);
         $historique = $this->parties->historique($roomId);
 
+        // Une fois qu'une manche de départage a eu lieu, le critère de fin est forcément
+        // atteint : on ne revient jamais à des manches normales.
         $enDepartage = array_filter($historique, static fn ($m) => $m['est_departage']) !== [];
         if ($enDepartage || $this->critereAtteint($room, $historique)) {
             if (count($this->enTete($roomId)) === 1 || self::departagesAnnulesDeSuite($historique) >= Regles::DEPARTAGES_ANNULES_MAX) {
@@ -466,6 +496,9 @@ final class MoteurPartie
      */
     private function jugeSuivant(int $roomId, ?int $precedent, array $exclus): int
     {
+        // On parcourt les joueurs dans l'ordre d'arrivée, en partant de celui qui suit le juge
+        // précédent, et on prend le premier qui est encore là (et pas exclu). Le « % » fait
+        // revenir au début de la liste après le dernier (rotation en cercle).
         $ordre = array_map('intval', array_column($this->parties->participations($roomId), 'id'));
         $presents = $this->presents($roomId);
         $candidats = array_values(array_diff($presents, $exclus)) ?: $presents;

@@ -59,6 +59,7 @@ final class PartieVue
             ], $propositions);
         }
 
+        // Pendant la pose, les autres savent seulement QUI a posé (pour afficher « ✓ »), jamais QUOI.
         $aPose = array_map(static fn ($p) => (int) $p['joueur_id'], $propositions);
         sort($aPose); // trié par identifiant : l'ordre ne révèle pas qui a posé en premier
 
