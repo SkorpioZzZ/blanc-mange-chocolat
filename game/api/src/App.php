@@ -11,6 +11,7 @@ use Framework\Auth\UserStore;
 use Framework\Container\Container;
 use Framework\Database\Database;
 use Framework\Error\ErrorHandler;
+use Framework\Http\Request;
 use Framework\Http\Response;
 use Framework\Kernel;
 use Framework\Middleware\CorsMiddleware;
@@ -19,8 +20,14 @@ use Framework\Middleware\JsonBodyMiddleware;
 use Framework\Middleware\RateLimitMiddleware;
 use Framework\Middleware\RateLimitStore;
 use Framework\Routing\Router;
+use Framework\Webhook\SignedRequestMiddleware;
+use Framework\Webhook\StreamWebhookTransport;
+use Framework\Webhook\WebhookDispatcher;
+use Framework\Webhook\WebhookTransport;
 use Game\Compte\CompteController;
 use Game\Compte\JoueurRepository;
+use Game\Journal\JournalActions;
+use Game\Moderation\ModerationController;
 use Game\Room\RoomController;
 use PDOException;
 use RuntimeException;
@@ -47,6 +54,9 @@ final class App
     /** Essais de code d'invitation par IP et par minute : rend impossible de deviner un code au hasard. */
     public const JOIN_CODE_LIMIT = 10;
 
+    /** Début des noms d'en-têtes des requêtes signées (contrat webhooks, section 4.1). */
+    public const WEBHOOK_HEADER_PREFIX = 'X-BMC';
+
     public static function container(bool $debug): Container
     {
         $container = new Container();
@@ -70,6 +80,26 @@ final class App
             $c->get(Database::class),
             table: 'session',
             columns: ['token_hash' => 'jeton_hash', 'user_id' => 'joueur_id', 'expires_at' => 'expire_a'],
+        ));
+
+        // Webhooks vers n8n (SKO-37, docs/contrat-webhooks.md). Le préfixe « X-BMC » donne
+        // les en-têtes X-BMC-Timestamp, X-BMC-Signature… fixés par le contrat.
+        $container->bind(WebhookTransport::class, StreamWebhookTransport::class);
+        $container->set(WebhookDispatcher::class, fn (Container $c) => new WebhookDispatcher(
+            $c->get(Database::class),
+            $c->get(WebhookTransport::class),
+            url: (string) getenv('WEBHOOK_URL'),
+            secret: (string) getenv('WEBHOOK_SECRET'),
+            headerPrefix: self::WEBHOOK_HEADER_PREFIX,
+        ));
+        // Routes /api/admin/* : clé dédiée + signature, deux secrets distincts de celui des webhooks.
+        $container->set(SignedRequestMiddleware::class, fn (Container $c) => new SignedRequestMiddleware(
+            key: (string) getenv('ADMIN_API_KEY'),
+            secret: (string) getenv('ADMIN_SIGNING_SECRET'),
+            headerPrefix: self::WEBHOOK_HEADER_PREFIX,
+            // Chaque appel admin refusé est journalisé (jamais la clé ni la signature).
+            onRefused: fn (Request $r, string $code) => $c->get(JournalActions::class)
+                ->refuse(null, null, 'admin ' . $r->method . ' ' . $r->path, $code, $r->ip),
         ));
 
         return $container;
@@ -115,7 +145,17 @@ final class App
                 $r->post('/rooms/{roomId:int}/start', [RoomController::class, 'start']);
                 $r->post('/rooms/{roomId:int}/leave', [RoomController::class, 'leave']);
                 $r->get('/rooms/{roomId:int}/state', [RoomController::class, 'poll']);
+
+                // Signaler une carte (SKO-37) : déclenche le webhook « carte.signalee ».
+                $r->post('/cards/{cardId:int}/reports', [ModerationController::class, 'report']);
             }, middleware: [AuthMiddleware::class]);
+
+            // Routes de l'outil no code (n8n) : PAS de jeton de joueur, mais une clé dédiée
+            // et une signature HMAC vérifiées par SignedRequestMiddleware (SKO-37).
+            $r->group('/admin', function (Router $r): void {
+                $r->get('/reports', [ModerationController::class, 'reports']);
+                $r->put('/cards/{cardId:int}/moderation', [ModerationController::class, 'moderate']);
+            }, middleware: [SignedRequestMiddleware::class]);
         });
 
         // Ordre des middlewares globaux : CORS d'abord, pour que même un 429 ou un 415
