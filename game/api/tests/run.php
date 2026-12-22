@@ -58,7 +58,7 @@ foreach (glob(__DIR__ . '/*Test.php') as $file) {
     echo basename($file) . PHP_EOL;
 
     foreach ($tests as $name => $test) {
-        $db->pdo()->exec('TRUNCATE joueur, room, webhook_envoi RESTART IDENTITY CASCADE');
+        $db->pdo()->exec('TRUNCATE joueur, room RESTART IDENTITY CASCADE');
         try {
             $test(new Client($db));
             $passed++;

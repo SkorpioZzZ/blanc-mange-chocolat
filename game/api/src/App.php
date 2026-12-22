@@ -26,9 +26,9 @@ use Framework\Webhook\WebhookDispatcher;
 use Framework\Webhook\WebhookTransport;
 use Game\Compte\CompteController;
 use Game\Compte\JoueurRepository;
+use Game\Room\RoomController;
 use Game\Journal\JournalActions;
 use Game\Moderation\ModerationController;
-use Game\Room\RoomController;
 use PDOException;
 use RuntimeException;
 
@@ -125,6 +125,13 @@ final class App
             $r->post('/auth/login', [CompteController::class, 'login'])
                 ->middleware(new RateLimitMiddleware($limits, limit: self::LOGIN_LIMIT, windowSeconds: 60, name: 'login'));
 
+            // Routes de l'outil no code (n8n) : PAS de jeton de joueur, mais une clé dédiée
+            // et une signature HMAC vérifiées par SignedRequestMiddleware (SKO-37).
+            $r->group('/admin', function (Router $r): void {
+                $r->get('/reports', [ModerationController::class, 'reports']);
+                $r->put('/cards/{cardId:int}/moderation', [ModerationController::class, 'moderate']);
+            }, middleware: [SignedRequestMiddleware::class]);
+
             // Routes protégées : AuthMiddleware lit l'en-tête « Authorization: Bearer <jeton> »,
             // renvoie 401 si le jeton est absent, inconnu ou expiré, sinon range l'id du joueur
             // dans la requête pour le contrôleur.
@@ -133,6 +140,9 @@ final class App
                 $r->get('/me', [CompteController::class, 'me']);
                 $r->patch('/me', [CompteController::class, 'update']);
                 $r->delete('/me', [CompteController::class, 'delete']);
+
+                // Signaler une carte (SKO-37) : déclenche le webhook « carte.signalee ».
+                $r->post('/cards/{cardId:int}/reports', [ModerationController::class, 'report']);
 
                 // Lobby et salle d'attente (SKO-30).
                 $r->get('/rooms', [RoomController::class, 'index']);
@@ -145,17 +155,7 @@ final class App
                 $r->post('/rooms/{roomId:int}/start', [RoomController::class, 'start']);
                 $r->post('/rooms/{roomId:int}/leave', [RoomController::class, 'leave']);
                 $r->get('/rooms/{roomId:int}/state', [RoomController::class, 'poll']);
-
-                // Signaler une carte (SKO-37) : déclenche le webhook « carte.signalee ».
-                $r->post('/cards/{cardId:int}/reports', [ModerationController::class, 'report']);
             }, middleware: [AuthMiddleware::class]);
-
-            // Routes de l'outil no code (n8n) : PAS de jeton de joueur, mais une clé dédiée
-            // et une signature HMAC vérifiées par SignedRequestMiddleware (SKO-37).
-            $r->group('/admin', function (Router $r): void {
-                $r->get('/reports', [ModerationController::class, 'reports']);
-                $r->put('/cards/{cardId:int}/moderation', [ModerationController::class, 'moderate']);
-            }, middleware: [SignedRequestMiddleware::class]);
         });
 
         // Ordre des middlewares globaux : CORS d'abord, pour que même un 429 ou un 415
