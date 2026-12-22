@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Game\Journal;
 
 use Framework\Database\Database;
+use Framework\Http\HttpException;
 
 /**
  * Journal des actions refusées (CLAUDE.md, section 6 : « une action illégale envoyée
@@ -19,6 +20,27 @@ final class JournalActions
 {
     public function __construct(private readonly Database $db)
     {
+    }
+
+    /**
+     * Exécute une action de joueur. Si elle est refusée (403, 409 ou 422), la refuse ET la
+     * journalise. L'écriture du journal se fait après l'annulation de la transaction de
+     * l'action : sinon le journal serait annulé avec elle.
+     *
+     * @template T
+     * @param callable(): T $work
+     * @return T
+     */
+    public function guard(int $joueurId, ?int $roomId, string $action, string $ip, callable $work): mixed
+    {
+        try {
+            return $work();
+        } catch (HttpException $e) {
+            if (in_array($e->status, [403, 409, 422], true)) {
+                $this->refuse($joueurId, $roomId, $action, $e->errorCode . ' : ' . $e->getMessage(), $ip);
+            }
+            throw $e;
+        }
     }
 
     public function refuse(?int $joueurId, ?int $roomId, string $action, string $motif, string $ip): void

@@ -209,7 +209,8 @@ return [
         assertSame(true, $r['body']['changed']);
         assertSame('en_cours', $r['body']['room']['statut']);
         assertSame(3, $r['body']['room']['joueurs']);
-        assertSame(null, $r['body']['round'], 'la première manche viendra avec le moteur (SKO-31)');
+        assertSame(1, $r['body']['round']['numero'], 'première manche créée par le moteur (SKO-31)');
+        assertSame('pose', $r['body']['round']['statut']);
 
         [$e] = $c->register('Eve');
         $r = $c->send('POST', '/api/rooms/join', ['code' => $room['codeInvitation']], $e);

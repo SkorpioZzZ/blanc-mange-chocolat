@@ -48,6 +48,9 @@ $db->pdo()->exec('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
 foreach (glob(__DIR__ . '/../database/migrations/*.sql') as $migration) {
     $db->pdo()->exec((string) file_get_contents($migration));
 }
+// Jeu de cartes de secours : données de référence dont le moteur a besoin pour lancer
+// une partie (SKO-31). La table carte_secours n'est pas vidée entre les tests.
+$db->pdo()->exec((string) file_get_contents(__DIR__ . '/../database/seeds/001_cartes_secours.sql'));
 
 // 3. Lancer les tests, chacun sur une base vide.
 $passed = 0;
@@ -58,6 +61,10 @@ foreach (glob(__DIR__ . '/*Test.php') as $file) {
     echo basename($file) . PHP_EOL;
 
     foreach ($tests as $name => $test) {
+        // FILTRE=PAR-07 php game/api/tests/run.php : ne lance que les tests dont le nom contient ce texte.
+        if (getenv('FILTRE') !== false && !str_contains($name, (string) getenv('FILTRE'))) {
+            continue;
+        }
         $db->pdo()->exec('TRUNCATE joueur, room RESTART IDENTITY CASCADE');
         try {
             $test(new Client($db));

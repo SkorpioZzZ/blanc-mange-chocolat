@@ -6,6 +6,7 @@ namespace Game\Room;
 
 use Framework\Database\Database;
 use Framework\Http\HttpException;
+use Game\Partie\MoteurPartie;
 
 /**
  * Règles du lobby et de la salle d'attente (SKO-30), d'après docs/machine-etats.md :
@@ -34,6 +35,7 @@ final class LobbyService
     public function __construct(
         private readonly Database $db,
         private readonly RoomRepository $rooms,
+        private readonly MoteurPartie $moteur,
     ) {
     }
 
@@ -114,10 +116,11 @@ final class LobbyService
                 throw self::wrongPhase('La partie se lance quand au moins ' . self::MIN_PLAYERS . ' joueurs sont prêts');
             }
 
-            // Cartes, mains et première manche : moteur de partie (SKO-31).
-            // update() augmente aussi room.version : au prochain appel à /state, chaque
-            // navigateur voit que la version a changé et affiche la partie.
-            $this->rooms->update($roomId, 'en_cours');
+            // en_cours, cartes, mains et première manche : moteur de partie (SKO-31),
+            // dans la même transaction (tout ou rien). Le moteur passe la room à en_cours
+            // avec update(), qui augmente aussi room.version : au prochain appel à /state,
+            // chaque navigateur voit que la version a changé et affiche la partie.
+            $this->moteur->demarrer($room);
         });
     }
 
@@ -140,7 +143,7 @@ final class LobbyService
                 $this->refreshWaitingStatus($room);
             } else {
                 // Partie en cours ou finie : on signale seulement le changement.
-                // Le passage à « abandonnee » sous 3 joueurs pendant 120 s relève du moteur (SKO-31).
+                // Le passage à « abandonnee » sous 3 joueurs pendant 120 s : MoteurPartie::avancer().
                 $this->rooms->update($roomId, $room['statut']);
             }
         });
