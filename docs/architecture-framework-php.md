@@ -75,6 +75,11 @@ flowchart TD
 26 types : 22 classes et 4 interfaces (`Middleware`, `RateLimitStore`, `TokenStore`, `UserStore`). Le sujet en demande au moins 15. Seules les méthodes publiques utiles à la lecture sont montrées.
 
 ```mermaid
+---
+config:
+  look: classic
+  theme: neutral
+---
 classDiagram
     direction LR
 
