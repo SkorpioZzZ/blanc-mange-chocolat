@@ -79,19 +79,26 @@ final class App
     public static function kernel(Container $container): Kernel
     {
         $router = new Router($container);
+        // Compteur des requêtes par IP, partagé par toutes les limites ci-dessous
+        // (chaque limite a son propre nom : « login », « signup »… donc ses propres compteurs).
         $limits = $container->get(RateLimitStore::class);
 
         $router->group('/api', function (Router $r) use ($container, $limits): void {
             $r->get('/health', fn () => self::health($container->get(Database::class)));
 
             // Routes publiques : pas de jeton demandé.
+            // [CompteController::class, 'register'] = « appelle la méthode register de CompteController ».
+            // ->middleware(...) ajoute un contrôle qui passe AVANT le contrôleur (ici : la limite de débit).
+            // Sans limite, un robot pourrait essayer des milliers de mots de passe par minute.
             $signup = new RateLimitMiddleware($limits, limit: self::SIGNUP_LIMIT, windowSeconds: 3600, name: 'signup');
             $r->post('/auth/register', [CompteController::class, 'register'])->middleware($signup);
             $r->post('/auth/guest', [CompteController::class, 'guest'])->middleware($signup);
             $r->post('/auth/login', [CompteController::class, 'login'])
                 ->middleware(new RateLimitMiddleware($limits, limit: self::LOGIN_LIMIT, windowSeconds: 60, name: 'login'));
 
-            // Routes protégées : AuthMiddleware renvoie 401 sans jeton valide.
+            // Routes protégées : AuthMiddleware lit l'en-tête « Authorization: Bearer <jeton> »,
+            // renvoie 401 si le jeton est absent, inconnu ou expiré, sinon range l'id du joueur
+            // dans la requête pour le contrôleur.
             $r->group('', function (Router $r) use ($limits): void {
                 $r->post('/auth/logout', [CompteController::class, 'logout']);
                 $r->get('/me', [CompteController::class, 'me']);

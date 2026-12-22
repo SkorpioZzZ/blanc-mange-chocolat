@@ -42,6 +42,9 @@ final class RoomRepository
      */
     public function lock(int $roomId): ?array
     {
+        // Image simple : FOR UPDATE pose un cadenas sur la ligne. Une deuxième requête qui
+        // veut la même ligne attend que la première ait fini (COMMIT ou ROLLBACK), puis relit
+        // la ligne À JOUR. Sans cadenas, les deux liraient « 1 place libre » et entreraient.
         return $this->db->fetchOne('SELECT * FROM room WHERE id = :id FOR UPDATE', ['id' => $roomId]);
     }
 
@@ -160,6 +163,9 @@ final class RoomRepository
     /** Change le statut et augmente la version : les navigateurs verront le changement. */
     public function update(int $roomId, string $statut): void
     {
+        // version = version + 1 : c'est le « numéro de version » de l'ADR-0001. Le navigateur
+        // envoie la dernière version qu'il connaît (?since=…) ; si elle est la même, le serveur
+        // répond juste « rien n'a changé » au lieu de renvoyer tout l'état.
         $this->db->execute(
             "UPDATE room SET statut = :statut, version = version + 1,
                     terminee_a = CASE WHEN :final THEN now() ELSE NULL END
