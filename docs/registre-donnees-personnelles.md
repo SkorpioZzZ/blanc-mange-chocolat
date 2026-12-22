@@ -77,7 +77,7 @@ identifiant ou son pseudo, jamais plus.
 |---|---|---|
 | Accès et portabilité (articles 15 et 20) | `GET /api/me` (profil et statistiques) ; `GET /api/me/export` : toutes ses données en JSON | `/me` codé ; **`/me/export` prévu dans l'OpenAPI mais pas codé** (écart E3) |
 | Rectification (article 16) | `PATCH /api/me` : changer de pseudo | Codé (CPT-17) |
-| Effacement (article 17) | `DELETE /api/me` : supprime le compte et ses sessions (le jeton devient invalide) ; refusé avec `409 IN_GAME` pendant une partie, pour ne pas casser celle des autres | Codé (CPT-18, CPT-19, LOB-18), mais voir écart E2 |
+| Effacement (article 17) | `DELETE /api/me` : supprime le compte et ses sessions (le jeton devient invalide) ; refusé avec `409 IN_GAME` pendant une partie, pour ne pas casser celle des autres | Codé (CPT-18, CPT-19, LOB-18), mais **échoue pour un joueur qui a déjà été juge** (écart E2) |
 | Information (articles 12 à 14) | Page de confidentialité claire, avertissement d'âge | **Pas encore écrite** (écart E4) |
 
 ## 6. Écarts à corriger
@@ -87,7 +87,7 @@ Ces écarts sont signalés volontairement : un registre qui décrit ce qui n'est
 | # | Écart | Pourquoi c'est un problème | Correction proposée | Ticket |
 |---|---|---|---|---|
 | E1 | **Aucune purge automatique** : sessions expirées, comptes inactifs 12 mois, journal de plus de 6 mois, invités | Les durées de conservation du CDC ne sont pas appliquées (le sujet exige une « durée de conservation appliquée ») | Commande CLI `purge` (le framework doit avoir une CLI) lancée chaque jour : `DELETE FROM session WHERE expire_a < now()`, journal > 6 mois, invités sans session, comptes inactifs | À créer (lié à SKO-27, CLI) |
-| E2 | **La suppression du compte efface aussi l'historique des parties** (`ON DELETE CASCADE` sur `participation.joueur_id`) | Les parties passées des autres joueurs perdent une ligne : un classement terminé change après coup. Le CDC demande que « les parties passées soient anonymisées » | Anonymiser au lieu de supprimer : garder la ligne `joueur` en remplaçant le pseudo par `supprime-<id>`, effacer le mot de passe et les sessions, marquer le compte supprimé. Nouvelle migration (ne pas modifier 0001) | À créer |
+| E2 | **La suppression du compte ne marche pas correctement.** Cas 1 : si le joueur a déjà été **juge** d'une manche, la base **refuse** la suppression (clé étrangère `manche_juge_meme_room` sans `ON DELETE`), donc `DELETE /api/me` échoue (vérifié en SQL le 22 déc.). Cas 2 : sinon, `ON DELETE CASCADE` sur `participation.joueur_id` efface aussi l'historique des parties | Cas 1 : le droit à l'effacement n'est pas respecté pour presque tous les joueurs qui ont fini une partie. Cas 2 : les parties passées des autres perdent une ligne, un classement terminé change après coup ; le CDC demande que « les parties passées soient anonymisées » | **Anonymiser au lieu de supprimer** (règle les deux cas) : garder la ligne `joueur` en remplaçant le pseudo par `supprime-<id>`, effacer le mot de passe et les sessions, marquer le compte supprimé. Nouvelle migration (ne pas modifier 0001). Ajouter un test « suppression d'un ancien juge » | À créer, **prioritaire** |
 | E3 | **`GET /api/me/export` pas codé** | Droit d'accès et de portabilité exigé par le sujet (B8) | Route qui renvoie profil, historique, propositions, votes et signalements du joueur en JSON | À créer (avec SKO-29) |
 | E4 | **Pas de page de confidentialité** ni d'avertissement d'âge à l'inscription | Information des joueurs exigée par le sujet et le CDC | Page front reprenant ce registre en langage simple ; lien depuis l'inscription | Front (SKO-32) |
 | E5 | **Les signalements disparaissent avec leur auteur** (`ON DELETE CASCADE` sur `signalement.auteur_id`) | Un joueur peut effacer la trace de ses signalements, et la modération perd l'historique | Passer à `ON DELETE SET NULL` dans une migration, comme `journal_action` | À discuter |
@@ -104,5 +104,5 @@ Ces écarts sont signalés volontairement : un registre qui décrit ce qui n'est
 3. Pourquoi une IP tronquée à /24 n'identifie plus une machine, mais un réseau de 256 adresses.
 4. Les durées de conservation du CDC (12 mois, 30 jours pour le chat, 6 mois pour le journal) et le fait qu'elles ne
    sont **pas encore appliquées** (E1) : le dire plutôt que de le cacher.
-5. Pourquoi supprimer ≠ anonymiser, et pourquoi l'anonymisation protège l'historique des autres joueurs (E2).
+5. Pourquoi supprimer ≠ anonymiser : aujourd'hui la suppression échoue pour un ancien juge et efface l'historique des autres ; l'anonymisation règle les deux (E2).
 6. Ce que reçoivent l'IA et n8n, et ce qu'ils ne reçoivent jamais.
