@@ -62,7 +62,8 @@ Dernière mise à jour : 23 décembre 2026.
 - **Prompt** :
     - « Oui, dit moi ce que je dois faire aussi pour avancer »
     - « Manche de départage » (ma réponse sur l'égalité en fin de partie)
-    - « Tout, je sais juste que l'on doit faire un jeu en ligne. Blanc Mangé coco », puis « Git, Linear, les termes, ce qu'on doit faire, etc... »
+    - « Tout, je sais juste que l'on doit faire un jeu en ligne. Blanc Mangé coco »
+    - « Git, Linear, les termes, ce qu'on doit faire, etc... »
 - **Résultat** :
     - SKO-5 à SKO-8 passés en Done ; les tickets SKO-18 à SKO-28 créés avec mon accord ;
     - les fichiers de départ du dépôt (docker-compose avec PHP 8.4, PostgreSQL 18, nginx ; .env.example sans secret) ;
@@ -219,8 +220,10 @@ Dernière mise à jour : 23 décembre 2026.
 - **Prompt** :
     - « A partir de maintenant : explique moi chaque chose que l'on fait et écrit le dans un document à part que je pourrais relire et utiliser comme fiche de révisions. Hesite pas à mettre des commentaires simple mais compréhensible dans le code. »
     - « J'ai oublié de te demander mais on a un document à remplir sur l'utilisation de l'ia générative. Tu peux le faire ? tu vois de quelle document je parle ? Il est dans la consigne »
+    - « J'aimerais aussi que tu me créer un document qui me permettent de comprendre et d'expliquer le projet à l'oral »
 - **Résultat** :
     - une fiche de révisions (Google Doc, 20 sections : en bref, pourquoi, comment, pièges, questions probables du jury) ;
+    - un document pour expliquer le projet à l'oral (vue d'ensemble et grille des compétences du bloc RNCP) ;
     - la déclaration d'usage de l'IA (annexe du dossier) et ce journal.
 - **Corrections apportées** :
     - la première version de ce journal citait des messages sans contenu (« Oui », « Tu peux t'en occuper ? ») et laissait des phrases à compléter entre crochets, que je ne savais pas remplir. Je l'ai fait refaire : prompts choisis parmi mes vrais messages, et seulement des faits appuyés sur une trace.
