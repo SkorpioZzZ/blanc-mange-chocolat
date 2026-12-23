@@ -1,14 +1,14 @@
 # Dictionnaire des données (SKO-22)
 
 Pour chaque champ : son type, s'il peut être vide, sa valeur par défaut, ce que la base refuse et ce que PHP vérifie avant.
-Complète `docs/modele-donnees.md` (MCD, MLD, choix de conception). État du schéma : migrations 0001 à 0007. En cas d'écart, c'est le SQL qui fait foi.
+Complète `docs/modele-donnees.md` (MCD, MLD, choix de conception). État du schéma : migrations 0001 à 0008. En cas d'écart, c'est le SQL qui fait foi.
 
 ## Comment lire les tableaux
 
 - **Vide ?** : « non » = `NOT NULL`, la base refuse une ligne sans cette valeur.
 - **Défaut** : valeur mise par la base si on n'en donne pas. « — » = aucune.
 - **Règles de la base** : dernier filet de sécurité, vrai même si le code PHP a un bug.
-- **Validation PHP** : premier filet, avec un message clair pour le joueur (422 = donnée invalide, 409 = action impossible maintenant, 403 = pas le droit). « serveur » = la valeur est écrite par le code, le client ne peut pas l'envoyer. « moteur » = règle du moteur de partie (SKO-31), dans une branche pas encore fusionnée.
+- **Validation PHP** : premier filet, avec un message clair pour le joueur (422 = donnée invalide, 409 = action impossible maintenant, 403 = pas le droit). « serveur » = la valeur est écrite par le code, le client ne peut pas l'envoyer. « moteur » = écrit ou vérifié par le moteur de partie (`game/api/src/Partie/`, SKO-31).
 - **PK** = clé primaire, **FK** = clé étrangère. `CASCADE` = si la ligne visée est supprimée, celle-ci l'est aussi.
 
 Types utilisés :
@@ -66,8 +66,7 @@ Une ligne par appareil connecté.
 | version | INTEGER | non | 1 | au moins 1 | serveur : +1 à chaque changement, lue par l'interrogation courte (`?since=`) |
 | cree_a | TIMESTAMPTZ | non | `now()` | | serveur |
 | terminee_a | TIMESTAMPTZ | oui | — | remplie si et seulement si `statut` vaut `terminee` ou `abandonnee` ; pas avant `cree_a` | serveur |
-
-La migration 0008 (SKO-31, pas encore fusionnée) ajoute `sous_effectif_depuis` (TIMESTAMPTZ, vide autorisé, sans défaut) : heure à laquelle la room est passée sous 3 joueurs connectés, vide si l'effectif suffit. Ligne à déplacer dans le tableau à la fusion.
+| sous_effectif_depuis | TIMESTAMPTZ | oui | — | | moteur : heure du passage sous 3 joueurs connectés, vide si l'effectif suffit ; après 120 s, la partie est abandonnée |
 
 ### participation
 
@@ -82,7 +81,7 @@ Un joueur dans une room.
 | est_prete | BOOLEAN | non | `false` | | obligatoire, vrai ou faux (champ `pret`) |
 | rejoint_a | TIMESTAMPTZ | non | `now()` | | serveur |
 | parti_a | TIMESTAMPTZ | oui | — | pas avant `rejoint_a` | serveur ; vide = toujours dans la room |
-| echeance_reconnexion_a | TIMESTAMPTZ | oui | — | | serveur ; vide = pas de reconnexion attendue |
+| echeance_reconnexion_a | TIMESTAMPTZ | oui | — | | aucun code ne l'écrit pour l'instant : la présence se déduit de `vu_a` |
 | vu_a | TIMESTAMPTZ | non | `now()` | | serveur : dernier appel à `/state` ; « connecté » = moins de 60 s |
 
 ## Cartes
@@ -95,14 +94,14 @@ Cartes d'une partie.
 |---|---|---|---|---|---|
 | id | BIGINT identité | non | auto | PK ; unique avec `room_id` (cible des FK composées) | serveur |
 | room_id | BIGINT | non | — | FK `room`, CASCADE | serveur |
-| couleur | VARCHAR(7) | non | — | `noire`, `blanche` | serveur |
+| couleur | VARCHAR(7) | non | — | `noire`, `blanche` | moteur : copiée depuis `carte_secours` au lancement |
 | texte | VARCHAR(200) | non | — | pas vide ; unique par room et couleur, sans tenir compte de la casse | serveur |
 | nb_trous | SMALLINT | oui | — | noire : 1 à 3 obligatoire ; blanche : toujours vide | serveur |
-| active | BOOLEAN | non | `true` | | `false` = carte masquée par la modération (SKO-37) |
+| active | BOOLEAN | non | `true` | | moteur : une carte à `false` n'est plus distribuée ; la route de modération reste à écrire (SKO-37) |
 
 ### carte_secours
 
-Cartes préenregistrées, copiées dans `carte` si l'IA ne répond pas. Remplie par le seed 001, jamais par un joueur : pas de validation PHP.
+Cartes préenregistrées, copiées dans `carte` au lancement de chaque partie. Quand l'IA sera branchée (SKO-34), elles ne serviront plus que de secours. Remplie par le seed 001, jamais par un joueur : pas de validation PHP.
 
 | Champ | Type | Vide ? | Défaut | Règles de la base |
 |---|---|---|---|---|
@@ -119,7 +118,7 @@ Cartes blanches distribuées. La main actuelle = celles qui ne sont pas encore d
 | Champ | Type | Vide ? | Défaut | Règles de la base | Validation PHP |
 |---|---|---|---|---|---|
 | id | BIGINT identité | non | auto | PK | serveur |
-| participation_id | BIGINT | non | — | FK `participation`, CASCADE | moteur |
+| participation_id | BIGINT | non | — | FK `participation`, CASCADE | moteur : main complétée à 7 cartes |
 | carte_id | BIGINT | non | — | FK `carte`, CASCADE ; unique (une carte est distribuée une seule fois) | moteur |
 | recue_a | TIMESTAMPTZ | non | `now()` | | serveur |
 
@@ -133,12 +132,12 @@ Cartes blanches distribuées. La main actuelle = celles qui ne sont pas encore d
 | room_id | BIGINT | non | — | FK `room`, CASCADE ; une seule manche en cours par room (index unique partiel) | serveur |
 | numero | SMALLINT | non | — | au moins 1 ; unique dans la room | moteur |
 | type | VARCHAR(12) | non | `classique` | `classique`, `eliminatoire`, `eclair` | moteur |
-| statut | VARCHAR(8) | non | `pose` | `pose`, `vote`, `resultat`, `terminee`, `annulee` | moteur : action à la mauvaise étape : 409 |
+| statut | VARCHAR(8) | non | `pose` | `pose`, `vote`, `resultat`, `terminee`, `annulee` | moteur : action à la mauvaise étape : 409 `WRONG_PHASE` |
 | est_departage | BOOLEAN | non | `false` | si vrai, `type` doit être `classique` | moteur |
 | carte_noire_id | BIGINT | non | — | FK composée (carte, room) : carte de la même room ; unique | moteur |
 | juge_id | BIGINT | non | — | FK composée (participation, room) : juge de la même room | moteur |
-| echeance_a | TIMESTAMPTZ | oui | — | | moteur : action après cette heure : 409 `TIME_UP` |
-| version | INTEGER | non | 1 | au moins 1 | serveur |
+| echeance_a | TIMESTAMPTZ | oui | — | | moteur : date limite de l'étape ; action trop tardive : 409 `TIME_UP` ; vide quand la manche est finie |
+| version | INTEGER | non | 1 | au moins 1 | moteur : +1 à chaque changement d'étape |
 | cree_a | TIMESTAMPTZ | non | `now()` | | serveur |
 
 ### reponse
@@ -148,8 +147,8 @@ La proposition d'un joueur pour une manche.
 | Champ | Type | Vide ? | Défaut | Règles de la base | Validation PHP |
 |---|---|---|---|---|---|
 | id | BIGINT identité | non | auto | PK ; unique avec `manche_id` (cible de la FK de `vote`) | serveur |
-| manche_id | BIGINT | non | — | FK `manche`, CASCADE ; unique avec `participation_id` : une proposition par joueur | moteur : étape `pose` ; seconde proposition différente : 409 |
-| participation_id | BIGINT | non | — | FK `participation`, CASCADE | moteur : en mode Juge, le juge ne pose pas (403) ; en départage, seuls les ex æquo posent (403) |
+| manche_id | BIGINT | non | — | FK `manche`, CASCADE ; unique avec `participation_id` : une proposition par joueur | moteur : étape `pose` ; même proposition renvoyée : 200 sans effet ; proposition différente : 409 `ALREADY_ANSWERED` |
+| participation_id | BIGINT | non | — | FK `participation`, CASCADE | moteur : en mode Juge, le juge ne pose pas (403 `JUDGE_CANNOT_ANSWER`) ; en départage, seuls les ex æquo posent (403 `NOT_IN_TIEBREAK`) |
 | recue_a | TIMESTAMPTZ | non | `clock_timestamp()` | | serveur : sert au bonus de rapidité, l'heure du client est ignorée |
 
 ### reponse_carte
@@ -159,8 +158,8 @@ Les cartes d'une proposition, dans l'ordre des trous.
 | Champ | Type | Vide ? | Défaut | Règles de la base | Validation PHP |
 |---|---|---|---|---|---|
 | reponse_id | BIGINT | non | — | PK avec `position` ; FK `reponse`, CASCADE | serveur |
-| position | SMALLINT | non | — | PK avec `reponse_id` ; 1 à 3 | moteur : autant de cartes que de trous (422) |
-| main_carte_id | BIGINT | non | — | FK `main_carte`, CASCADE ; unique : une carte est jouée une seule fois | moteur : carte présente dans la main du joueur (422) |
+| position | SMALLINT | non | — | PK avec `reponse_id` ; 1 à 3 | moteur : autant de cartes que de trous (422 `WRONG_CARD_COUNT`) |
+| main_carte_id | BIGINT | non | — | FK `main_carte`, CASCADE ; unique : une carte est jouée une seule fois | moteur : carte présente dans la main du joueur et citée une seule fois (422 `CARD_NOT_IN_HAND`) |
 
 ### vote
 
@@ -168,9 +167,9 @@ En mode Juge, le choix du juge est son vote.
 
 | Champ | Type | Vide ? | Défaut | Règles de la base | Validation PHP |
 |---|---|---|---|---|---|
-| manche_id | BIGINT | non | — | PK avec `votant_id` : un vote par manche ; FK composée (reponse, manche) | moteur : étape `vote` ; second vote différent : 409 |
-| votant_id | BIGINT | non | — | PK avec `manche_id` ; FK `participation`, CASCADE | moteur : en mode Juge, seul le juge vote (403) |
-| reponse_id | BIGINT | non | — | FK composée (reponse, manche), CASCADE : la proposition est bien celle de cette manche | moteur : entier obligatoire (champ `propositionId`) ; pas sa propre proposition (422) |
+| manche_id | BIGINT | non | — | PK avec `votant_id` : un vote par manche ; FK composée (reponse, manche) | moteur : étape `vote` ; même vote renvoyé : 200 sans effet ; vote différent : 409 `ALREADY_VOTED` |
+| votant_id | BIGINT | non | — | PK avec `manche_id` ; FK `participation`, CASCADE | moteur : en mode Juge, seul le juge vote (403 `NOT_JUDGE`) |
+| reponse_id | BIGINT | non | — | FK composée (reponse, manche), CASCADE : la proposition est bien celle de cette manche | moteur : entier obligatoire (champ `propositionId`) ; proposition de cette manche (422 `UNKNOWN_PROPOSITION`) ; pas la sienne (422 `OWN_PROPOSITION`) |
 | recu_a | TIMESTAMPTZ | non | `clock_timestamp()` | | serveur |
 
 ### score

@@ -42,7 +42,7 @@ Clé primaire en **gras**, clés étrangères précédées de `#`.
 
 - joueur (**id**, type_compte, pseudo, mot_de_passe_hash, cree_a)
 - session (**jeton_hash**, #joueur_id, expire_a, cree_a)
-- room (**id**, code, nom, visibilite, mode, contenu, fin_type, fin_valeur, statut, max_joueurs, version, cree_a, terminee_a)
+- room (**id**, code, nom, visibilite, mode, contenu, fin_type, fin_valeur, statut, max_joueurs, version, cree_a, terminee_a, sous_effectif_depuis)
 - participation (**id**, #room_id, #joueur_id, est_hote, est_prete, rejoint_a, parti_a, echeance_reconnexion_a, vu_a)
 - carte (**id**, #room_id, couleur, texte, nb_trous, active)
 - carte_secours (**id**, couleur, texte, nb_trous, contenu)
