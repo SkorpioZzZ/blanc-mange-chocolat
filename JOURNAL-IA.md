@@ -62,8 +62,7 @@ Dernière mise à jour : 23 décembre 2026.
 - **Prompt** :
     - « Oui, dit moi ce que je dois faire aussi pour avancer »
     - « Manche de départage » (ma réponse sur l'égalité en fin de partie)
-    - « Je vais continuer à avancer tout seul, parce que je sens que l'on ne va jamais avancer. »
-    - « Je comprend rien je suis perdu sur le dossier, je n'ai jamais travaillé comme ça et on nous l'impose », puis « Git, Linear, les termes, ce qu'on doit faire, etc... »
+    - « Tout, je sais juste que l'on doit faire un jeu en ligne. Blanc Mangé coco », puis « Git, Linear, les termes, ce qu'on doit faire, etc... »
 - **Résultat** :
     - SKO-5 à SKO-8 passés en Done ; les tickets SKO-18 à SKO-28 créés avec mon accord ;
     - les fichiers de départ du dépôt (docker-compose avec PHP 8.4, PostgreSQL 18, nginx ; .env.example sans secret) ;
@@ -98,10 +97,10 @@ Dernière mise à jour : 23 décembre 2026.
 ## Session 5 - 18 décembre 2026 : les trois frameworks, la base de données et les ADR
 
 - **Outil** : Claude (Claude Code, plusieurs sessions en parallèle)
-- **Objectif** : avancer le code des frameworks et la base, en partant du principe que je travaille seul.
+- **Objectif** : avancer le code des trois frameworks et de la base de données.
 - **Prompt** :
     - « Tu pense que ça ne serait pas mieux de le faire dans claude code avec une armée d'agent ? », puis « Je demande car le temps nous est compté donc j'essaie d'avancer et de gagner du temsp »
-    - « Oublie Claude pour Aatish, pars du principe que je suis tout seul »
+    - « Oui oui ne t'inquiete pas. Il faut que l'on avance donc fait le. On fera la modification des attribution de ticket »
     - les consignes données à chaque session de code sont résumées dans `docs/ai-journal/`.
 - **Résultat** :
     - framework PHP (PR #4 et #10), framework SASS (PR #5, 12 composants), framework JS (PR #6, 43 tests) ;
@@ -220,7 +219,6 @@ Dernière mise à jour : 23 décembre 2026.
 - **Prompt** :
     - « A partir de maintenant : explique moi chaque chose que l'on fait et écrit le dans un document à part que je pourrais relire et utiliser comme fiche de révisions. Hesite pas à mettre des commentaires simple mais compréhensible dans le code. »
     - « J'ai oublié de te demander mais on a un document à remplir sur l'utilisation de l'ia générative. Tu peux le faire ? tu vois de quelle document je parle ? Il est dans la consigne »
-    - « Il faudrait revoir le journal IA, mes prompt ne sont pas pertinant et j'avoue que je ne sais pas quoi dire à la place des [ex. ...] »
 - **Résultat** :
     - une fiche de révisions (Google Doc, 20 sections : en bref, pourquoi, comment, pièges, questions probables du jury) ;
     - la déclaration d'usage de l'IA (annexe du dossier) et ce journal.
@@ -232,7 +230,11 @@ Dernière mise à jour : 23 décembre 2026.
 
 ## Bilan
 
-- La grande majorité du code et des documents a été générée par l'IA. Mon rôle a été de demander, de décider (types de rooms, manche de départage, travail en solo, répartition du jeu), de tester à la main et d'ouvrir ou fusionner les PR.
+- La grande majorité du code et des documents a été générée par l'IA. Mon rôle a été de demander, de décider (types de rooms, manche de départage, répartition du jeu) et d'ouvrir ou fusionner les PR.
+- Ce que j'ai vérifié moi-même : peu de choses. Le lancement avec Docker et l'inscription testée à la main (session 7). Le reste a été testé par les tests écrits par l'IA, et par Aatish pour le moteur. Mesure prise le 23 décembre : je teste moi-même chaque livraison avant de la considérer comme terminée.
+- Les erreurs de l'IA ne m'ont pas marqué sur le moment, mais les traces en montrent plusieurs : le champ `motDePasse` au lieu de `password` dans sa commande de test, un test cité dans une consigne qui n'existait pas, `room.version` présenté à tort comme un verrou optimiste, une PR annoncée comme fermée alors qu'elle était fusionnée.
+- Ce que j'ai appris : comment réaliser un projet en groupe (tickets, branches, pull requests, relecture, répartition du travail).
+- Autre IA que Claude : aucune pour l'instant.
 - Le code généré est signalé : commits signés « Claude » ou « Claude (assistant IA) », mention dans les textes des PR, et un journal par session dans `docs/ai-journal/`.
 - Ma décision pour l'oral, écrite le 21 décembre : « Pour l'oral je verrai à la fin. Je veux d'abord avoir un projet fini et je le relirai après. » Il faut relire tout le code avant la soutenance, en commençant par le cœur des frameworks.
 - Reste à faire pour le livrable Q3 : la comparaison entre une solution écrite avec l'IA et une solution écrite sans IA sur une même brique d'un framework.
