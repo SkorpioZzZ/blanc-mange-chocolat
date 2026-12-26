@@ -16,8 +16,9 @@ Le détail technique des sessions de code (prompt complet, corrections, limites)
 | 8 (21 déc.) | `2026-12-21-moteur-partie.md` |
 | 9 (21-22 déc.) | `2026-12-21-contrat-webhooks.md`, `2026-12-22-webhooks-routes-admin.md` |
 | 10 (21-22 déc.) | `2026-12-21-concurrence-rgpd.md`, `2026-12-22-dictionnaire-et-uml.md` |
+| 12 (23 déc.) | `2026-12-23-suppression-compte.md` (branche `fix/sko-40-anonymiser-compte`) |
 
-Dernière mise à jour : 23 décembre 2026.
+Dernière mise à jour : 26 décembre 2026.
 
 ## Session 1 - 1er décembre 2026 : fichier d'instructions et Linear
 
@@ -231,10 +232,25 @@ Dernière mise à jour : 23 décembre 2026.
     - un journal rédigé par l'IA a tendance à me prêter des avis que je n'ai pas exprimés : il faut le relire et retirer ce qui ne vient pas de moi ;
     - la fiche de révisions est écrite par l'IA : la lire ne suffit pas, il faut savoir réexpliquer sans elle.
 
+## Session 12 - 23 et 26 décembre 2026 : suppression de compte (SKO-40)
+
+- **Outil** : Claude (Claude Code, modèle Claude Opus 5.5)
+- **Objectif** : corriger le bug trouvé en session 10 : supprimer un compte qui a déjà été juge était refusé par la base.
+- **Prompt** : la correction m'a été proposée (« le joueur devient "Joueur supprimé", ses parties restent ») et j'ai répondu « Oui ». Le détail est dans `docs/ai-journal/2026-12-23-suppression-compte.md`.
+- **Résultat** :
+    - le compte est anonymisé au lieu d'être effacé : pseudo remplacé par « Joueur supprimé », mot de passe effacé, sessions fermées, parties des autres joueurs conservées (migration 0010) ;
+    - 4 tests ajoutés ou réécrits (CPT-18, CPT-21, CPT-22, CPT-23).
+- **Corrections apportées** :
+    - le 26 décembre, j'ai lancé moi-même la suite de tests de la branche : 63 tests réussis ;
+    - je ne trouvais pas CPT-21 dans la liste, qui s'arrêtait à CPT-20 : les tests s'affichent dans l'ordre du fichier (18, 21, 22, 23, puis 19, 20), pas dans l'ordre des numéros. CPT-21 était bien passé.
+- **Analyse critique** :
+    - des numéros de tests qui ne suivent pas l'ordre d'affichage rendent le résultat difficile à vérifier : c'est un défaut de lisibilité du code généré ;
+    - limite notée par l'IA : les webhooks déjà envoyés à n8n contiennent encore l'ancien pseudo.
+
 ## Bilan
 
 - La grande majorité du code et des documents a été générée par l'IA. Mon rôle a été de demander, de décider (types de rooms, manche de départage, répartition du jeu) et d'ouvrir ou fusionner les PR.
-- Ce que j'ai vérifié moi-même : peu de choses. Le lancement avec Docker et l'inscription testée à la main (session 7). Le reste a été testé par les tests écrits par l'IA, et par Aatish pour le moteur. Mesure prise le 23 décembre : je teste moi-même chaque livraison avant de la considérer comme terminée.
+- Ce que j'ai vérifié moi-même : peu de choses. Le lancement avec Docker, l'inscription testée à la main (session 7) et, le 26 décembre, la suite de tests de SKO-40 lancée moi-même (session 12). Le reste a été testé par les tests écrits par l'IA, et par Aatish pour le moteur. Mesure prise le 23 décembre : je teste moi-même chaque livraison avant de la considérer comme terminée.
 - Les erreurs de l'IA ne m'ont pas marqué sur le moment, mais les traces en montrent plusieurs : le champ `motDePasse` au lieu de `password` dans sa commande de test, un test cité dans une consigne qui n'existait pas, `room.version` présenté à tort comme un verrou optimiste, une PR annoncée comme fermée alors qu'elle était fusionnée.
 - Ce que j'ai appris : comment réaliser un projet en groupe (tickets, branches, pull requests, relecture, répartition du travail).
 - Autre IA que Claude : aucune pour l'instant.
