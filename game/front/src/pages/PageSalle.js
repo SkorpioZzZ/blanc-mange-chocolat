@@ -11,6 +11,7 @@ import { api, notifier, session } from '../services.js';
 import { CONTENUS, messageErreur, MODES, phraseAttente, texteFin } from '../textes.js';
 import { avatar, bandeauReconnexion, bouton, icone } from '../composants/elements.js';
 import { EcranPartie } from '../composants/EcranPartie.js';
+import { FinPartie } from '../composants/FinPartie.js';
 
 const INTERVALLE = 3000;
 
@@ -188,12 +189,8 @@ export class PageSalle extends Component {
         pied: this.boutonQuitter('Quitter la partie'),
       });
     }
-    // Provisoire : classement de fin à l'étape 3 de SKO-33.
-    return h('section', { className: 'c-panel j-page--etroite' },
-      h('div', { className: 'c-panel__body l-stack' },
-        h('h1', null, room.nom),
-        h('p', { role: 'status' }, 'Cette partie est terminée.'),
-        this.boutonQuitter('Quitter la partie')));
+    // terminee ou abandonnee : classement final (étape 3 de SKO-33).
+    return FinPartie({ room, classement: this.state.classement, pied: this.boutonQuitter('Retour au salon') });
   }
 
   boutonQuitter(texte) {

@@ -98,3 +98,38 @@
   &__nom { flex: 1; font-weight: 800; overflow-wrap: anywhere; }
   &__points { font-weight: 800; font-variant-numeric: tabular-nums; }
 }
+
+// --- Étape 3 : fin de partie --------------------------------------------------
+.j-fin { max-width: 56rem; margin-inline: auto; text-align: center; }
+
+.j-podium {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: space(4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__place {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: space(2);
+    min-width: 9rem;
+    padding: space(4);
+    border-radius: 1rem;
+    background: #fff6ea;
+    border: 3px solid color('border-strong');
+    font-weight: 800;
+
+    &--or { order: 2; padding-block: space(8); border-color: #f5a623; box-shadow: 0 0 0 3px #f5a623; }
+    &--argent { order: 1; padding-block: space(6); }
+    &--bronze { order: 3; }
+  }
+
+  &__nom { font-size: 1.25rem; overflow-wrap: anywhere; }
+}
+
+.j-fin .j-scores { text-align: start; }
