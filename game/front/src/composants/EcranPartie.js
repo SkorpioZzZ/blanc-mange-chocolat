@@ -15,12 +15,17 @@ import { avatar, bouton, icone } from './elements.js';
 
 const MOTIFS = { victoire: 'victoire', rapidite: 'bonus de rapidité', departage: 'départage' };
 
-/** Phrase complète : les trous « ____ » de la carte noire remplacés par les cartes posées. */
+/**
+ * Phrase complète : les trous « ____ » de la carte noire remplacés par les cartes posées.
+ * Dans un seul <p> : sinon chaque morceau deviendrait une ligne à part dans la carte (flex).
+ */
 export function remplir(texte, cartes) {
   const morceaux = texte.split(/_{2,}/);
-  if (morceaux.length === 1) return [texte, ' ', h('strong', null, cartes.map((c) => c.texte).join(', '))];
-  return morceaux.flatMap((morceau, i) =>
-    i < morceaux.length - 1 ? [morceau, h('strong', null, cartes[i]?.texte ?? '____')] : [morceau]);
+  const phrase = morceaux.length === 1
+    ? [texte, ' ', h('strong', null, cartes.map((c) => c.texte).join(', '))]
+    : morceaux.flatMap((morceau, i) =>
+      i < morceaux.length - 1 ? [morceau, h('strong', null, cartes[i]?.texte ?? '____')] : [morceau]);
+  return h('p', { className: 'j-proposition__phrase' }, phrase);
 }
 
 export class EcranPartie extends Component {

@@ -81,6 +81,7 @@
     box-shadow: 0 0 0 3px #f5a623;
   }
 
+  &__phrase { margin: 0; line-height: 1.5; }
   &__auteur { display: flex; align-items: center; gap: space(1); font-weight: 800; }
 }
 
