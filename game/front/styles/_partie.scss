@@ -1,0 +1,47 @@
+// Écran de jeu (SKO-33) : carte noire, main de cartes blanches, chrono.
+@use 'charte' as *;
+
+.j-chrono { font-variant-numeric: tabular-nums; } // les chiffres ne bougent pas en changeant
+
+.j-carte {
+  display: flex;
+  flex-direction: column;
+  gap: space(2);
+  min-height: 9rem;
+  padding: space(4);
+  border-radius: 1rem;
+  font-weight: 700;
+  text-align: start;
+
+  &--noire {
+    max-width: 22rem;
+    background: #2b0f07;
+    color: #fff6ea;
+  }
+
+  &--blanche {
+    width: 100%;
+    background: #fff6ea;
+    color: #2b0f07;
+    border: 3px solid color('border-strong');
+    cursor: pointer;
+  }
+
+  &--choisie {
+    border-color: #f5a623;
+    box-shadow: 0 0 0 3px #f5a623;
+    transform: translateY(-4px);
+  }
+
+  &:focus-visible { outline: 3px solid color('focus'); outline-offset: 3px; }
+
+  &__rang { min-height: 1.5rem; color: #8a4b00; }
+}
+
+.j-main {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: space(3);
+  padding: 0;
+  list-style: none;
+}
