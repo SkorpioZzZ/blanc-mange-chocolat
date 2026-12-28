@@ -20,9 +20,10 @@
 - **Bug du framework JS** : une redirection de garde perdait ses paramètres (`/connexion?suite=…` devenait `/connexion`), donc un lien d'invitation était oublié après un rechargement. Corrigé dans `router.js`, test JS-44.
 - Sur téléphone, un pseudo à côté de deux étiquettes s'affichait deux lettres par ligne : les étiquettes sont passées sous le pseudo.
 - Se déconnecter sans quitter la salle bloquait les autres (voir ci-dessous) : la déconnexion quitte maintenant la salle d'abord.
+- Test d'Alex : « Le serveur est injoignable » à l'inscription alors que l'API répondait 200 à `curl`. Cause probable : `CORS_ALLOWED_ORIGINS` absente d'un `.env` créé avant le 18 décembre. Valeur par défaut ajoutée dans `docker-compose.yml`, puis inscription réussie chez Alex.
 
 ## Analyse critique
 
 - **À savoir expliquer** : pourquoi `sessionStorage` et pas `localStorage` ; pourquoi les gardes du routeur ne protègent rien (c'est l'API qui protège) ; comment on voit les autres arriver sans recharger ; pourquoi `?suite=` est vérifié.
 - **Trou trouvé dans l'API** : un joueur qui ferme son onglet reste dans la salle d'attente, « pas prêt », et personne ne peut plus lancer. À décider : retirer les absents, ou permettre à l'hôte d'exclure.
-- **Limites** : l'écran de jeu est un message provisoire (SKO-33) ; les avatars sont choisis d'après l'id du joueur, l'API n'en stocke pas ; pas de page Profil ; image Docker `styles` écrite mais pas lancée pendant la session (pas de Docker disponible), tests faits en PHP 8.3 et PostgreSQL 16.
+- **Limites** : l'écran de jeu est un message provisoire (SKO-33) ; les avatars sont choisis d'après l'id du joueur, l'API n'en stocke pas ; pas de page Profil ; pas de Docker disponible pour l'IA, tests faits en PHP 8.3 et PostgreSQL 16.
