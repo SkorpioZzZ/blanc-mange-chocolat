@@ -1,0 +1,17 @@
+// Polices hébergées ici : chargées chez Google, elles lui enverraient l'adresse IP de
+// chaque joueur. Licence libre (OFL), voir assets/polices/LICENCE-*.txt.
+// Police « variable » : un seul fichier contient toutes les graisses de 400 à 800.
+// font-display: swap → le texte s'affiche tout de suite, même en 3G lente.
+@font-face {
+  font-family: 'Nunito';
+  src: url('/assets/polices/nunito.woff2') format('woff2');
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Baloo 2';
+  src: url('/assets/polices/baloo-2.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+}
