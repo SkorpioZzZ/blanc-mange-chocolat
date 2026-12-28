@@ -41,6 +41,16 @@ final class PartieRepository
              ON CONFLICT DO NOTHING',
             ['room' => $roomId, 'contenu' => $existe === null ? 'classique' : $contenu],
         );
+
+        // Les cartes retirées par le modérateur arrivent masquées (active = false) : le moteur
+        // ne tire que les cartes actives. On les garde quand même dans la copie pour que les
+        // compteurs et l'historique restent cohérents.
+        $this->db->execute(
+            'UPDATE carte c SET active = false
+             FROM carte_retiree r
+             WHERE c.room_id = :room AND c.couleur = r.couleur AND lower(c.texte) = lower(r.texte)',
+            ['room' => $roomId],
+        );
     }
 
     public function compterCartes(int $roomId, string $couleur): int
