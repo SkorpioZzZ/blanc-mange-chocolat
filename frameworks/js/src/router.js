@@ -97,7 +97,7 @@ export function createRouter({ routes, notFound = null, window: win = globalThis
       const params = matchPath(route.path, pathname);
       if (!params) continue;
 
-      const match = { path: pathname, params, query: parseQuery(search), route, component: route.component };
+      const match = { path: pathname, url: pathname + search, params, query: parseQuery(search), route, component: route.component };
 
       if (route.guard) {
         const verdict = route.guard(match);
@@ -113,7 +113,7 @@ export function createRouter({ routes, notFound = null, window: win = globalThis
     }
 
     // Aucune route : page 404 du front.
-    return { path: pathname, params: {}, query: parseQuery(search), route: null, component: notFound };
+    return { path: pathname, url: pathname + search, params: {}, query: parseQuery(search), route: null, component: notFound };
   }
 
   /** Met à jour la route courante d'après l'URL affichée. */
@@ -122,7 +122,8 @@ export function createRouter({ routes, notFound = null, window: win = globalThis
     if (match.redirect) {
       // On remplace l'entrée d'historique : « Précédent » ne doit pas ramener
       // sur la page refusée, qui redirigerait à nouveau.
-      win.history.replaceState(null, '', match.path);
+      // match.url (et non match.path) : garde les paramètres de la redirection (?suite=…).
+      win.history.replaceState(null, '', match.url);
     }
     store.setState({ route: match });
   }
@@ -175,7 +176,7 @@ export function createRouter({ routes, notFound = null, window: win = globalThis
     stop,
     navigate,
     resolve,
-    /** Route courante : { path, params, query, route, component }. */
+    /** Route courante : { path, url, params, query, route, component }. */
     current: () => store.getState().route,
     /** S'abonne aux changements de route. Renvoie la fonction de désabonnement. */
     subscribe: (listener) => store.subscribe((state) => listener(state.route)),
