@@ -46,7 +46,7 @@ Minuteur de pose : 60 s, plus 20 s par trou supplémentaire de la carte noire (2
 
 - **Mode Juge** : tous posent sauf le juge. Seul le juge choisit.
 - **Mode Collectif** : tous posent, juge compris. Tous votent. Le juge existe aussi dans ce mode (CDC 2.3) : sa voix départage les égalités.
-- Personne ne vote pour sa propre proposition (proposé sur SKO-22, à confirmer : les règles v1 l'autorisaient).
+- Personne ne vote pour sa propre proposition (proposé sur SKO-22, appliqué par le serveur : 422 `OWN_PROPOSITION`).
 
 ## Égalités pendant une manche
 
@@ -79,7 +79,23 @@ Pendant la pose, le serveur enregistre l'heure de réception de chaque pose comp
 À l'attribution des points, le premier à avoir posé gagne +1 (+2 en manche Éclair) si sa proposition reçoit au moins une voix (en mode Juge : si elle est choisie).
 Pas de bonus en manche Éliminatoire.
 
-## En attente de décision
+## Comment le serveur fait avancer les minuteurs (SKO-31)
 
-- Types de manches : Classique, Éliminatoire « perte d'1 point » et Éclair, proposés sur SKO-18 le 18 déc. et pas encore validés par Axel.
-- Délai sous 3 joueurs : 120 s ici, 60 s dans l'analyse des risques (SKO-25). Une seule valeur à reporter partout.
+PHP ne tourne que pendant une requête : aucun processus ne se réveille à la fin des 60 s.
+Le serveur stocke l'échéance (`manche.echeance_a`) et la compare à son heure à chaque requête :
+l'interrogation courte (`GET /state`, chaque seconde par joueur) et chaque action.
+La première requête qui arrive après l'échéance fait avancer la manche pour tout le monde,
+sous le verrou de la room : deux requêtes simultanées ne la font jamais avancer deux fois.
+L'heure de référence est celle de PostgreSQL, jamais celle du navigateur.
+
+## Choix faits pendant le moteur (SKO-31), à valider par l'équipe
+
+Les règles ne tranchaient pas ces points. Ils sont réglables dans `game/api/src/Partie/Regles.php`.
+
+- **Ordre des types de manches** : Classique, Éclair, Éliminatoire, puis on recommence. Les 3 types apparaissent dès 3 manches.
+- **Affichage du résultat** : la manche reste 8 s à l'état `resultat` (points déjà enregistrés) avant la manche suivante, pour laisser le temps de lire les points.
+- **Pas de bonus de rapidité pendant une manche de départage** : le bonus pourrait recréer une égalité.
+- **Fin par nombre de manches** : les manches annulées comptent (sinon une partie où personne ne joue ne finirait jamais). Les manches de départage ne comptent pas.
+- **Moins de 3 joueurs** : on compte les joueurs connectés (interrogation depuis moins de 60 s). Les minuteurs des manches continuent pendant les 120 s (pas de pause).
+- **Plus de carte noire** : la partie se termine, le classement décide (égalités comprises).
+- **Vainqueur calculé, jamais stocké** (vue `classement`) : plusieurs joueurs au rang 1 = victoire partagée.

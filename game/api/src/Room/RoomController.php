@@ -11,6 +11,8 @@ use Framework\Http\Response;
 use Framework\Middleware\JsonBodyMiddleware;
 use Framework\Validation\Validator;
 use Game\Journal\JournalActions;
+use Game\Partie\MoteurPartie;
+use Game\Partie\PartieVue;
 
 /**
  * Routes du lobby et de la salle d'attente (SKO-30), conformes à docs/openapi.yaml :
@@ -25,7 +27,7 @@ use Game\Journal\JournalActions;
  *   POST /api/rooms/{id}/leave       quitter                        204
  *   GET  /api/rooms/{id}/state       interrogation courte           200 GameState ou { changed: false }
  *
- * Toute action refusée (403, 409) est enregistrée dans journal_action.
+ * Toute action refusée (403, 409, 422) est enregistrée dans journal_action.
  */
 final class RoomController
 {
@@ -34,6 +36,8 @@ final class RoomController
         private readonly RoomRepository $rooms,
         private readonly Validator $validator,
         private readonly JournalActions $journal,
+        private readonly MoteurPartie $moteur,
+        private readonly PartieVue $vue,
     ) {
     }
 
@@ -160,7 +164,12 @@ final class RoomController
 
         $joueurId = self::userId($request);
         $roomId = self::roomId($request);
-        $room = $this->guarded($request, 'room.state', $roomId, fn () => $this->lobby->view($joueurId, $roomId, touch: true));
+        $this->guarded($request, 'room.state', $roomId, fn () => $this->lobby->view($joueurId, $roomId, touch: true));
+
+        // Minuteurs : si une échéance est dépassée, c'est cette interrogation qui fait avancer
+        // la partie (voir MoteurPartie). Puis on relit la room, dont la version a pu changer.
+        $this->moteur->avancer($roomId);
+        $room = $this->rooms->find($roomId);
 
         // Le navigateur a déjà la dernière version : réponse de quelques octets (sobriété).
         if ($since !== null && $since === (int) $room['version']) {
@@ -170,36 +179,30 @@ final class RoomController
         return Response::json($this->state($roomId, $joueurId));
     }
 
-    /**
-     * Exécute une action du lobby. Si elle est refusée (403 ou 409), la refuse ET la
-     * journalise. L'écriture du journal se fait après l'annulation de la transaction
-     * de l'action : sinon le journal serait annulé avec elle.
-     */
+    /** Exécute une action du lobby ; un refus est journalisé (JournalActions::guard). */
     private function guarded(Request $request, string $action, ?int $roomId, callable $work): mixed
     {
-        try {
-            return $work();
-        } catch (HttpException $e) {
-            if (in_array($e->status, [403, 409], true)) {
-                $this->journal->refuse(self::userId($request), $roomId, $action, $e->errorCode . ' : ' . $e->getMessage(), $request->ip);
-            }
-            throw $e;
-        }
+        return $this->journal->guard(self::userId($request), $roomId, $action, $request->ip, $work);
     }
 
-    /** Schéma GameState. Pas encore de manche : le moteur de partie arrive avec SKO-31. */
+    /** Schéma GameState, vu par le joueur $joueurId (manche et résultats : PartieVue, SKO-31). */
     private function state(int $roomId, int $joueurId): array
     {
         [$room, $detail] = $this->load($roomId, $joueurId);
-
-        return [
+        $state = [
             'changed' => true,
             'version' => (int) $room['version'],
             'serverTime' => self::now(),
             'room' => $detail,
-            'round' => null,
-            'dernierResultat' => null,
+            'round' => $this->vue->manche($room, $joueurId),
+            'dernierResultat' => $this->vue->dernierResultat($room),
         ];
+        $classement = $this->vue->classementFinal($room);
+        if ($classement !== null) {
+            $state['classementFinal'] = $classement;
+        }
+
+        return $state;
     }
 
     /** Schéma RoomDetail, vu par le joueur $viewerId (le code n'est donné qu'à l'hôte). */
