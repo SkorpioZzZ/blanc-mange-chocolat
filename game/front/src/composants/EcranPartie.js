@@ -1,19 +1,32 @@
 /**
  * Écran de jeu (SKO-33), affiché par PageSalle quand la partie est en cours.
- * Étape 1 : phase de pose (carte noire, chrono, main de cartes, envoi de la proposition).
+ *   - pose     : carte noire, chrono, main de cartes, envoi de la proposition ;
+ *   - vote     : propositions anonymes, le juge (ou tout le monde en Collectif) choisit ;
+ *   - resultat : on révèle qui a posé quoi, la gagnante et les points.
+ * À côté : le tableau des scores, avec qui a déjà posé ou voté.
  *
  * Toutes les données de la partie viennent du poller de PageSalle (props) : c'est le serveur
- * qui décide. Ici on ne garde que ce qui est propre au joueur : sa main et les cartes choisies.
+ * qui décide. Ici on ne garde que ce qui est propre au joueur : sa main et ses choix en cours.
  */
 import { Component, h } from '../framework.js';
 import { api, notifier, session } from '../services.js';
 import { messageErreur } from '../textes.js';
-import { bouton } from './elements.js';
+import { avatar, bouton, icone } from './elements.js';
+
+const MOTIFS = { victoire: 'victoire', rapidite: 'bonus de rapidité', departage: 'départage' };
+
+/** Phrase complète : les trous « ____ » de la carte noire remplacés par les cartes posées. */
+export function remplir(texte, cartes) {
+  const morceaux = texte.split(/_{2,}/);
+  if (morceaux.length === 1) return [texte, ' ', h('strong', null, cartes.map((c) => c.texte).join(', '))];
+  return morceaux.flatMap((morceau, i) =>
+    i < morceaux.length - 1 ? [morceau, h('strong', null, cartes[i]?.texte ?? '____')] : [morceau]);
+}
 
 export class EcranPartie extends Component {
   constructor(props) {
     super(props);
-    this.state = { main: [], choix: [], envoi: false };
+    this.state = { main: [], choix: [], vote: null, envoi: false };
     this.mancheChargee = null; // id de la manche dont on a déjà demandé la main
   }
 
@@ -36,7 +49,7 @@ export class EcranPartie extends Component {
     this.mancheChargee = round.id;
     try {
       const { cartes } = await api.main(room.id);
-      this.setState({ main: cartes, choix: [] });
+      this.setState({ main: cartes, choix: [], vote: null });
     } catch (erreur) {
       this.mancheChargee = null; // on réessaiera au prochain rafraîchissement
       notifier(messageErreur(erreur), 'danger');
@@ -47,6 +60,25 @@ export class EcranPartie extends Component {
     const fin = Date.parse(this.props.round.phaseEndsAt);
     const maintenant = Date.now() + this.props.decalage;
     return Math.max(0, Math.ceil((fin - maintenant) / 1000));
+  }
+
+  pseudo(joueurId) {
+    return this.props.room.participants.find((p) => p.joueur.id === joueurId)?.joueur.pseudo ?? 'Joueur parti';
+  }
+
+  /** Envoie une action au serveur, puis rafraîchit : l'état affiché vient toujours du serveur. */
+  async envoyer(action, message) {
+    if (this.state.envoi) return;
+    this.setState({ envoi: true });
+    try {
+      await action();
+      notifier(message, 'success');
+    } catch (erreur) {
+      notifier(messageErreur(erreur), 'danger');
+    } finally {
+      this.setState({ envoi: false });
+      this.props.rafraichir();
+    }
   }
 
   /** Clic sur une carte : la sélectionne (dans l'ordre des trous) ou la retire. */
@@ -60,50 +92,53 @@ export class EcranPartie extends Component {
     }
   }
 
-  poser = async () => {
-    const { room, round, rafraichir } = this.props;
-    if (this.state.envoi) return;
-    this.setState({ envoi: true });
-    try {
-      await api.poser(room.id, round.id, this.state.choix);
-      notifier('Proposition envoyée !', 'success');
-    } catch (erreur) {
-      notifier(messageErreur(erreur), 'danger');
-    } finally {
-      this.setState({ envoi: false });
-      rafraichir(); // l'état affiché vient toujours du serveur
-    }
+  poser = () => {
+    const { room, round } = this.props;
+    this.envoyer(() => api.poser(room.id, round.id, this.state.choix), 'Proposition envoyée !');
+  };
+
+  voter = () => {
+    const { room, round } = this.props;
+    this.envoyer(() => api.voter(room.id, round.id, this.state.vote), 'Vote envoyé !');
   };
 
   render() {
-    const { round } = this.props;
+    const { round, pied } = this.props;
     if (!round) return h('p', { role: 'status' }, 'Préparation de la manche…');
 
-    const moi = session.joueur?.id;
-    const estJuge = round.modeEffectif === 'juge' && round.jugeId === moi;
-    const doitPoser = round.poseurs.includes(moi);
-    const aPose = round.aPose.includes(moi);
-
-    return h('div', { className: 'l-stack j-jeu' },
-      h('div', { className: 'j-titre' },
-        h('h1', null, `Manche ${round.numero}`),
-        // aria-live off : un lecteur d'écran qui annonce chaque seconde rendrait le jeu injouable.
-        h('p', { className: 'c-badge j-chrono', role: 'timer', 'aria-live': 'off' }, `${this.secondesRestantes()} s`)),
-      h('section', { className: 'j-carte j-carte--noire', 'aria-label': 'Carte noire' },
-        h('p', null, round.carteNoire.texte)),
-      round.statut === 'pose'
-        ? this.pose({ estJuge, doitPoser, aPose })
-        : h('p', { role: 'status' }, 'Vote en cours… (étape 2)'));
+    const titres = { pose: 'Choisissez vos cartes', vote: 'Place au vote', resultat: 'Résultat' };
+    return h('div', { className: 'j-colonnes' },
+      h('div', { className: 'l-stack j-jeu' },
+        h('div', { className: 'j-titre' },
+          h('div', null,
+            h('h1', null, `Manche ${round.numero}${round.estDepartage ? ' (départage)' : ''}`),
+            h('p', { className: 'j-phase' }, titres[round.statut] ?? '')),
+          // aria-live off : un lecteur d'écran qui annonce chaque seconde rendrait le jeu injouable.
+          h('p', { className: 'c-badge j-chrono', role: 'timer', 'aria-live': 'off' },
+            icone('horloge'), `${this.secondesRestantes()} s`)),
+        h('section', { className: 'j-carte j-carte--noire', 'aria-label': 'Carte noire' },
+          h('p', null, round.carteNoire.texte)),
+        // Une <div> fixe autour de la phase : le DOM virtuel compare par position.
+        h('div', null,
+          round.statut === 'pose' && this.pose(),
+          round.statut === 'vote' && this.vote(),
+          round.statut === 'resultat' && this.resultat())),
+      h('div', { className: 'j-colonnes__cote l-stack' }, this.scores(), pied));
   }
 
-  pose({ estJuge, doitPoser, aPose }) {
+  pose() {
     const { round } = this.props;
     const { main, choix, envoi } = this.state;
+    const moi = session.joueur?.id;
     const avancement = `${round.aPose.length} sur ${round.poseurs.length}`;
 
-    if (estJuge) return h('p', { role: 'status' }, `Tu es le juge : attends les propositions (${avancement}).`);
-    if (!doitPoser) return h('p', { role: 'status' }, 'Tu ne joues pas cette manche de départage.');
-    if (aPose) return h('p', { role: 'status' }, `Proposition envoyée. On attend les autres (${avancement}).`);
+    if (round.modeEffectif === 'juge' && round.jugeId === moi) {
+      return h('p', { role: 'status', className: 'j-info' }, `Tu es le juge : attends les propositions (${avancement}).`);
+    }
+    if (!round.poseurs.includes(moi)) return h('p', { role: 'status', className: 'j-info' }, 'Tu ne joues pas cette manche de départage.');
+    if (round.aPose.includes(moi)) {
+      return h('p', { role: 'status', className: 'j-info' }, `Proposition envoyée. On attend les autres (${avancement}).`);
+    }
 
     const nbTrous = round.carteNoire.nbTrous;
     return h('section', { className: 'l-stack', 'aria-labelledby': 'titre-main' },
@@ -124,5 +159,88 @@ export class EcranPartie extends Component {
         inactif: choix.length !== nbTrous || envoi,
         onClick: this.poser,
       }));
+  }
+
+  vote() {
+    const { round } = this.props;
+    const { vote, envoi } = this.state;
+    const moi = session.joueur?.id;
+    const modeJuge = round.modeEffectif === 'juge';
+    const peutVoter = modeJuge ? round.jugeId === moi : true;
+    const aVote = round.aVote.includes(moi);
+
+    let consigne;
+    if (aVote) consigne = 'Vote envoyé. On attend les autres.';
+    else if (!peutVoter) consigne = `${this.pseudo(round.jugeId)} (le juge) choisit sa proposition préférée…`;
+    else consigne = modeJuge ? 'Tu es le juge : choisis ta proposition préférée.' : 'Vote pour ta proposition préférée (pas la tienne !).';
+
+    const actif = peutVoter && !aVote;
+    return h('section', { className: 'l-stack', 'aria-labelledby': 'titre-vote' },
+      h('h2', { id: 'titre-vote' }, 'Les propositions'),
+      h('p', { role: 'status', className: 'j-info' }, consigne),
+      h('ul', { className: 'j-propositions' }, round.propositions.map((p) => {
+        const choisie = vote === p.id;
+        const contenu = [remplir(round.carteNoire.texte, p.cartes), p.estLaMienne && h('span', { className: 'c-badge' }, 'Ta proposition')];
+        return h('li', null, actif && !p.estLaMienne
+          ? h('button', {
+            type: 'button',
+            className: `j-proposition${choisie ? ' j-proposition--choisie' : ''}`,
+            'aria-pressed': choisie ? 'true' : 'false',
+            onClick: () => this.setState({ vote: p.id }),
+          }, contenu)
+          : h('div', { className: 'j-proposition j-proposition--fixe' }, contenu));
+      })),
+      actif && bouton({
+        texte: 'Voter pour cette proposition',
+        variante: 'c-button--lg c-button--block',
+        occupe: envoi,
+        inactif: vote === null || envoi,
+        onClick: this.voter,
+      }));
+  }
+
+  resultat() {
+    const { round, resultat } = this.props;
+    // Le résultat de CETTE manche arrive au prochain rafraîchissement du poller.
+    if (!resultat || resultat.roundId !== round.id) return h('p', { role: 'status', className: 'j-info' }, 'Calcul du résultat…');
+    if (resultat.statut === 'annulee') return h('p', { role: 'status', className: 'j-info' }, 'Manche annulée : personne n’a posé à temps.');
+
+    const auteur = (id) => resultat.auteurs.find((a) => a.propositionId === id);
+    const gagnante = auteur(resultat.propositionGagnanteId);
+    return h('section', { className: 'l-stack', 'aria-labelledby': 'titre-resultat' },
+      h('h2', { id: 'titre-resultat', role: 'status' }, gagnante
+        ? `${this.pseudo(gagnante.joueurId)} remporte la manche !`
+        : 'Aucune proposition gagnante.'),
+      h('ul', { className: 'j-propositions' }, round.propositions.map((p) => {
+        const a = auteur(p.id);
+        const gagne = p.id === resultat.propositionGagnanteId;
+        return h('li', null, h('div', { className: `j-proposition j-proposition--fixe${gagne ? ' j-proposition--gagnante' : ''}` },
+          remplir(round.carteNoire.texte, p.cartes),
+          h('span', { className: 'j-proposition__auteur' },
+            gagne && icone('couronne'),
+            `${a ? this.pseudo(a.joueurId) : '?'} · ${a?.voix ?? 0} voix`)));
+      })),
+      resultat.points.length > 0 && h('ul', { className: 'j-points' }, resultat.points.map((pt) =>
+        h('li', null, `+${pt.points} pour ${this.pseudo(pt.joueurId)} (${MOTIFS[pt.motif] ?? pt.motif})`))));
+  }
+
+  scores() {
+    const { room, round } = this.props;
+    const joueurs = [...room.participants].sort((a, b) => b.score - a.score);
+    const coche = (p) => {
+      if (round.statut === 'pose') return round.aPose.includes(p.joueur.id) && 'a posé';
+      if (round.statut === 'vote') return round.aVote.includes(p.joueur.id) && 'a voté';
+      return false;
+    };
+    return h('section', { className: 'c-panel', 'aria-labelledby': 'titre-scores' },
+      h('div', { className: 'c-panel__body l-stack l-stack--3' },
+        h('h2', { id: 'titre-scores', className: 'c-panel__title' }, 'Scores'),
+        h('ol', { className: 'j-scores' }, joueurs.map((p) => h('li', { className: 'j-score' },
+          avatar(p.joueur),
+          h('span', { className: 'j-score__nom' }, p.joueur.pseudo,
+            p.joueur.id === session.joueur?.id && h('span', { className: 'u-visually-hidden' }, ' (toi)')),
+          round.modeEffectif === 'juge' && round.jugeId === p.joueur.id && h('span', { className: 'c-badge j-badge--hote' }, icone('couronne'), 'Juge'),
+          coche(p) && h('span', { className: 'c-badge c-badge--success' }, icone('coche'), coche(p)),
+          h('span', { className: 'j-score__points' }, `${p.score} pt${p.score > 1 ? 's' : ''}`))))));
   }
 }

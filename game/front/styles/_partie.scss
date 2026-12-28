@@ -45,3 +45,55 @@
   padding: 0;
   list-style: none;
 }
+
+// --- Étape 2 : vote, résultat, scores -----------------------------------------
+.j-phase { margin: 0; font-weight: 700; color: color('text-muted'); }
+.j-info { font-weight: 700; }
+
+.j-propositions {
+  display: grid;
+  gap: space(3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.j-proposition {
+  display: flex;
+  flex-direction: column;
+  gap: space(2);
+  width: 100%;
+  padding: space(4);
+  border: 3px solid color('border-strong');
+  border-radius: 1rem;
+  background: #fff6ea;
+  color: #2b0f07;
+  font: inherit;
+  text-align: start;
+
+  strong { color: #8a4b00; }
+
+  &:is(button) { cursor: pointer; }
+  &:focus-visible { outline: 3px solid color('focus'); outline-offset: 3px; }
+
+  &--choisie, &--gagnante {
+    border-color: #f5a623;
+    box-shadow: 0 0 0 3px #f5a623;
+  }
+
+  &__auteur { display: flex; align-items: center; gap: space(1); font-weight: 800; }
+}
+
+.j-points { margin: 0; padding-left: space(4); font-weight: 700; }
+
+.j-scores { display: grid; gap: space(2); margin: 0; padding: 0; list-style: none; }
+
+.j-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: space(2);
+
+  &__nom { flex: 1; font-weight: 800; overflow-wrap: anywhere; }
+  &__points { font-weight: 800; font-variant-numeric: tabular-nums; }
+}

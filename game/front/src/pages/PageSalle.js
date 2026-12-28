@@ -39,6 +39,8 @@ export class PageSalle extends Component {
           classement: etat.classementFinal ?? null,
           decalage: Date.parse(etat.serverTime) - Date.now(),
         });
+        // ADR-0001 : 1 s pendant la partie (pose, vote), 3 s dans la salle d'attente.
+        this.poller.setInterval(etat.room.statut === 'en_cours' ? 1000 : INTERVALLE);
       },
       onStatus: (statut, detail) => {
         // 403 (pas membre), 404 (salle inconnue) : réessayer n'y changerait rien, on sort.
@@ -180,7 +182,11 @@ export class PageSalle extends Component {
   partieLancee(room) {
     if (room.statut === 'en_cours') {
       const { round, resultat, decalage } = this.state;
-      return h(EcranPartie, { room, round, resultat, decalage, rafraichir: () => this.poller.refresh() });
+      return h(EcranPartie, {
+        room, round, resultat, decalage,
+        rafraichir: () => this.poller.refresh(),
+        pied: this.boutonQuitter('Quitter la partie'),
+      });
     }
     // Provisoire : classement de fin à l'étape 3 de SKO-33.
     return h('section', { className: 'c-panel j-page--etroite' },
