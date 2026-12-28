@@ -397,7 +397,10 @@ paths:
     put:
       tags: [Room]
       summary: Passer « prêt » ou « pas prêt » dans la salle d'attente
-      description: Quand la room compte au moins 3 joueurs et qu'ils sont tous prêts, elle passe de `attente` à `prete` ; sinon elle revient à `attente`.
+      description: |
+        Quand la room compte au moins 3 joueurs **connectés** et qu'ils sont tous prêts, elle passe de `attente` à `prete` ;
+        sinon elle revient à `attente`. Un joueur est « connecté » s'il a interrogé `/state` depuis moins de 60 s :
+        un joueur absent (onglet fermé) ne bloque donc plus le lancement.
       parameters:
         - $ref: '#/components/parameters/RoomId'
       requestBody:
@@ -428,7 +431,8 @@ paths:
       tags: [Room]
       summary: Lancer la partie (hôte uniquement)
       description: |
-        Passe la room de `prete` à `en_cours`. Le serveur génère les cartes (IA, ou cartes de secours en cas
+        Passe la room de `prete` à `en_cours`. Les joueurs absents depuis plus de 60 s (voir `/ready`) sont retirés
+        de la room à ce moment-là ; s'ils reviennent, `/state` leur répond 403 `NOT_MEMBER`. Le serveur génère les cartes (IA, ou cartes de secours en cas
         d'échec), distribue les mains et crée la première manche au statut `pose`.
       parameters:
         - $ref: '#/components/parameters/RoomId'
@@ -479,6 +483,9 @@ paths:
 
         Avec `since` égal à la version actuelle, le serveur renvoie une réponse minimale `{ changed: false }`
         (mesure de sobriété). Sinon, il renvoie l'état complet.
+
+        En salle d'attente, chaque appel met à jour la présence du joueur. Si l'hôte est absent depuis plus de 60 s,
+        le rôle d'hôte passe au joueur connecté arrivé le plus tôt (la version augmente).
 
         Le compte à rebours se calcule avec `serverTime` et `round.phaseEndsAt`, jamais avec l'heure seule du navigateur.
       parameters:
