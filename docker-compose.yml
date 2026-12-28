@@ -46,6 +46,9 @@ services:
       # Dans le réseau Docker, la base s'appelle "db" (nom du service), pas "localhost".
       DB_HOST: db
       DB_PORT: 5432
+      # Valeur de secours si le .env date d'avant cette variable : sans elle, le navigateur
+      # bloque toutes les réponses de l'API et le front affiche « serveur injoignable ».
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:${FRONT_PORT:-8080}}
     volumes:
       # Le code est monté : une modification est visible sans reconstruire l'image.
       - ./game/api:/app/game/api
@@ -56,6 +59,22 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Compile game/front/styles/jeu.scss, puis recompile à chaque enregistrement d'un .scss.
+  # Une erreur SASS s'affiche avec : docker compose logs styles
+  styles:
+    build: ./docker/sass
+    command: ["sass", "--watch", "game/front/styles/jeu.scss:/css/jeu.css"]
+    volumes:
+      # Même arborescence que le dépôt : jeu.scss importe ../../../frameworks/sass.
+      - ./game/front/styles:/app/game/front/styles:ro
+      - ./frameworks/sass:/app/frameworks/sass:ro
+      # Le CSS produit va dans un volume partagé avec nginx, jamais dans le dépôt.
+      - css:/css
+    healthcheck:
+      test: ["CMD", "test", "-s", "/css/jeu.css"]
+      interval: 2s
+      retries: 30
+
   front:
     image: nginx:1.28-alpine
     volumes:
@@ -63,10 +82,16 @@ services:
       - ./game/front:/usr/share/nginx/html:ro
       # Monté hors de html/ : un montage imbriqué dans un montage en lecture seule échoue.
       - ./frameworks/js:/usr/share/nginx/frameworks/js:ro
+      - css:/usr/share/nginx/css:ro
     ports:
       - "${FRONT_PORT:-8080}:80"
     depends_on:
-      - api
+      api:
+        condition: service_started
+      # Sans feuille de styles, la première visite afficherait une page brute.
+      styles:
+        condition: service_healthy
 
 volumes:
   db-data:
+  css:

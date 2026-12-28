@@ -1,0 +1,60 @@
+// En-tête des pages connectées. data-theme="dark" sur la balise lui donne les couleurs sombres.
+@use 'charte' as *;
+
+.j-entete {
+  display: flex;
+  align-items: center;
+  gap: space(3);
+  padding: space(2) space(4);
+  background-color: color('surface');
+  color: color('text');
+
+  @include breakpoint-up('md') { gap: space(6); padding-inline: space(8); }
+
+  &__logo img {
+    width: 76px;
+    @include breakpoint-up('md') { width: 118px; }
+  }
+
+  // Sur téléphone, le logo ramène déjà au salon : on libère la place.
+  &__nav {
+    display: none;
+    @include breakpoint-up('md') { display: block; }
+  }
+
+  &__lien {
+    display: inline-flex;
+    align-items: center;
+    gap: space(2);
+    min-height: 3rem;
+    padding-inline: space(4);
+    border-radius: token('radius', 'pill');
+    font-weight: 800;
+    text-decoration: none;
+
+    &[aria-current='page'] { background-color: color('primary-hover'); color: color('on-primary'); }
+  }
+
+  &__compte { margin-left: auto; }
+
+  &__detail { @include breakpoint-down('md') { @include visually-hidden; } }
+
+  &__joueur {
+    display: flex;
+    align-items: center;
+    gap: space(2);
+    min-width: 0;
+
+    strong { overflow: hidden; text-overflow: ellipsis; }
+  }
+
+  // Sur téléphone, le texte reste lu par les lecteurs d'écran mais seule l'icône se voit.
+  &__sortie {
+    @include breakpoint-down('md') {
+      min-width: 2.75rem;
+      padding-inline: space(2);
+      > span:last-child { @include visually-hidden; }
+    }
+    @include breakpoint-up('md') { font-size: token('font-size', 'md'); }
+  }
+}

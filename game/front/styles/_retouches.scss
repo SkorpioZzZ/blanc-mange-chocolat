@@ -1,0 +1,118 @@
+// Retouches des composants du framework pour obtenir le style « bande dessinée » des
+// maquettes (contours épais, ombre pleine). Le framework, lui, n'est pas modifié.
+@use 'charte' as *;
+
+h1, h2, h3, h4 {
+  font-family: token('font-family', 'title');
+  font-weight: 800;
+}
+
+// Lien en couleur de texte : le caramel sur fond crème n'aurait pas assez de contraste.
+a, a:hover { color: color('text'); }
+
+.c-panel {
+  border: 3px solid color('text-muted');
+  box-shadow: 0 6px 0 color('text-muted');
+}
+
+.c-button {
+  min-height: 3rem;
+  padding-inline: space(6);
+  border: 3px solid color('text');
+  border-radius: token('radius', 'pill');
+  box-shadow: 0 5px 0 color('warning');
+  font-family: token('font-family', 'title');
+  font-size: token('font-size', 'lg');
+  font-weight: 700;
+
+  &, &:hover { color: color('on-primary'); }
+  &:hover:not([aria-disabled='true']) { border-color: color('text'); }
+
+  // Le bouton s'enfonce : l'ombre disparaît, il descend d'autant.
+  &:active:not([aria-disabled='true']) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 color('warning');
+  }
+
+  &--sm { min-height: 2.75rem; font-size: token('font-size', 'md'); }
+  &--lg { min-height: 3.75rem; font-size: token('font-size', 'xl'); }
+
+  &--secondary, &--ghost {
+    box-shadow: none;
+    &, &:hover { color: color('text-muted'); }
+  }
+  &--secondary, &--secondary:hover:not([aria-disabled='true']) { border-color: color('text-muted'); }
+
+  // Bouton indisponible : pointillés et texte plein, comme sur la maquette. L'opacité du
+  // framework rendrait le texte trop pâle, et l'état ne se voit pas qu'à la couleur.
+  &[aria-disabled='true']:not([aria-busy='true']) {
+    opacity: 1;
+    background-color: color('surface-alt');
+    color: color('text-muted');
+    border: 3px dashed color('text-muted');
+    box-shadow: none;
+  }
+}
+
+@mixin bouton-plein($fond, $ombre) {
+  background-color: $fond;
+  box-shadow: 0 5px 0 $ombre;
+  &, &:hover { color: color('surface'); }
+  &:hover:not([aria-disabled='true']) { background-color: $ombre; }
+}
+
+.j-button--chocolat:not([aria-disabled='true']:not([aria-busy='true'])) {
+  @include bouton-plein(color('text-muted'), color('text'));
+}
+
+.j-button--pret:not([aria-disabled='true']:not([aria-busy='true'])) {
+  @include bouton-plein(color('success'), color('text'));
+}
+
+.c-field {
+  &__label { font-weight: 800; }
+
+  &__input {
+    min-height: 3rem;
+    background-color: #fff;
+    border: 2px solid color('border-strong');
+  }
+}
+
+.c-choice-group__legend { font-weight: 800; }
+
+.c-badge {
+  padding: space(1) space(3);
+  border: 0;
+  font-weight: 700;
+}
+
+// Onglets en forme de pilule (Connexion / Inscription).
+.c-tabs {
+  &__list {
+    padding: 5px;
+    border: 0;
+    border-radius: token('radius', 'pill');
+    background-color: color('surface-alt');
+  }
+
+  &__tab {
+    flex: 1;
+    border: 0;
+    border-radius: token('radius', 'pill');
+    color: color('text');
+    font-family: token('font-family', 'title');
+    font-weight: 700;
+
+    &[aria-selected='true'] {
+      background-color: color('text-muted');
+      color: color('surface');
+    }
+  }
+}
+
+.c-notification { border: 3px solid color('text-muted'); border-left-width: 8px; overflow-wrap: anywhere; }
+
+// Le focus est posé par script sur le titre à chaque changement de page : pas de cadre,
+// ce n'est pas un élément sur lequel on peut agir.
+h1:focus-visible, main:focus-visible { outline: none; }
