@@ -20,6 +20,7 @@ docker compose up --build
 Vérification rapide : `curl http://localhost:8000/api/health` doit renvoyer `{"status":"ok", ...}`.
 
 Au démarrage, le service `migrate` applique les migrations SQL (`game/api/database/migrations/`) avant de lancer l'API.
+Le jeu de cartes de secours est chargé à chaque lancement (il faut des cartes pour jouer).
 Données de démonstration (60 joueurs, 1 000 parties terminées, environ 30 s) : `docker compose run --rm migrate seed`.
 Modèle de données : `docs/modele-donnees.md`.
 
@@ -33,6 +34,17 @@ docker compose exec api php game/api/tests/run.php         # API du jeu, sur une
 ```
 
 Les tests de l'API du jeu créent et vident leur propre base (`bmc_test` par défaut) : la base de développement n'est jamais touchée.
+
+Front (Node.js 20 ou plus, sans rien installer) :
+
+```bash
+(cd frameworks/js && node --test "tests/*.test.js")   # framework JS
+(cd game/front && node --test "tests/*.test.js")      # front du jeu
+```
+
+Styles : le service `styles` compile `game/front/styles/jeu.scss` à chaque enregistrement. En cas d'erreur SASS : `docker compose logs styles`.
+
+Pour jouer à plusieurs sur le même ordinateur : un onglet neuf par joueur (chaque onglet a sa propre session ; ne pas dupliquer un onglet, le navigateur copierait aussi sa session).
 
 Arrêter : `docker compose down`. Effacer aussi la base : `docker compose down -v` (supprime le volume, donc toutes les données).
 

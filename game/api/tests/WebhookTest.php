@@ -7,6 +7,7 @@ use Framework\Webhook\Signature;
 use Framework\Webhook\WebhookDispatcher;
 use Framework\Webhook\WebhookOutbox;
 use Framework\Webhook\WebhookTransport;
+use Game\Partie\PartieRepository;
 use Game\Room\RoomRepository;
 use Game\Webhook\Evenements;
 
@@ -170,6 +171,32 @@ return [
 
         assertSame(422, $admin($c, 'PUT', $uri, '{"decision":"supprimer"}')['status']);
         assertSame(404, $admin($c, 'PUT', '/api/admin/cards/9999/moderation', '{"decision":"masquer"}')['status']);
+    },
+
+    'WH-13 carte masquée : elle ne revient ni dans la partie suivante, ni après un rechargement du paquet' => function (Client $c) use ($partie, $signaler, $admin) {
+        [[$a], , $room] = $partie($c);
+        $paquet = new PartieRepository($c->db);
+        $paquet->preparerCartes($room, 'classique');
+
+        // On signale une vraie carte du paquet, copiée dans la room par le moteur.
+        $copie = $c->db->fetchOne("SELECT id, texte FROM carte WHERE room_id = :r AND couleur = 'blanche' AND texte <> 'Un pigeon très motivé' ORDER BY id LIMIT 1", ['r' => $room]);
+        $signaler($c, $a, (int) $copie['id']);
+        assertSame(200, $admin($c, 'PUT', "/api/admin/cards/{$copie['id']}/moderation", '{"decision":"masquer"}')['status']);
+
+        // Partie suivante : la copie de cette carte doit arriver déjà masquée.
+        $actif = static fn (int $r): ?bool => $c->db->fetchOne(
+            "SELECT active FROM carte WHERE room_id = :r AND couleur = 'blanche' AND texte = :t",
+            ['r' => $r, 't' => $copie['texte']],
+        )['active'] ?? null;
+        $suivante = $c->createRoom($c->register('Hote2')[0])['id'];
+        $paquet->preparerCartes($suivante, 'classique');
+        assertSame(false, $actif($suivante), 'masquée dans la partie suivante');
+
+        // Le seed 001 recharge le paquet à chaque lancement : la décision doit y survivre.
+        $c->db->pdo()->exec((string) file_get_contents(__DIR__ . '/../database/seeds/001_cartes_secours.sql'));
+        $apres = $c->createRoom($c->register('Hote3')[0])['id'];
+        $paquet->preparerCartes($apres, 'classique');
+        assertSame(false, $actif($apres), 'masquée après rechargement du paquet');
     },
 
     'WH-07 partie terminée ou abandonnée → un seul événement partie.terminee, avec classement et vainqueurs' => function (Client $c) use ($partie, $evenements) {

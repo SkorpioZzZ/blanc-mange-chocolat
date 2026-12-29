@@ -1,0 +1,14 @@
+// =============================================================================
+// jeu.scss — Feuille principale du jeu. Compilée en /css/jeu.css par le service
+// « styles » de docker-compose.yml, à chaque enregistrement.
+// -----------------------------------------------------------------------------
+// L'ordre compte : le framework (avec nos couleurs) d'abord, puis nos retouches.
+// Préfixe j- (« jeu ») pour nos classes : on voit d'un coup d'œil ce qui vient du
+// framework (l-, c-, u-) et ce qui est propre au jeu.
+// =============================================================================
+@use 'charte';
+@use 'polices';
+@use 'retouches';
+@use 'elements';
+@use 'entete';
+@use 'pages';

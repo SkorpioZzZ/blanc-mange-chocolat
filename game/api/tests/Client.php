@@ -36,8 +36,9 @@ final class Client
     public function __construct(public readonly Database $db)
     {
         // run.php vide joueur et room avant chaque test, mais pas la boîte d'envoi des webhooks
-        // (aucune clé étrangère ne la relie à ces tables) : on la vide ici (SKO-37).
-        $db->execute('TRUNCATE webhook_envoi RESTART IDENTITY');
+        // ni la liste des cartes retirées (aucune clé étrangère ne les relie à ces tables) :
+        // on les vide ici (SKO-37).
+        $db->execute('TRUNCATE webhook_envoi, carte_retiree RESTART IDENTITY');
         $container = App::container(debug: true);
         $container->instance(Database::class, $db);
         $container->instance(RateLimitStore::class, new MemoryRateLimitStore());

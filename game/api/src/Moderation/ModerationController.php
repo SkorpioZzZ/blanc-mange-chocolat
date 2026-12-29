@@ -118,7 +118,22 @@ final class ModerationController
                 throw new HttpException(404, 'NOT_FOUND', 'Carte introuvable');
             }
             if ($data['decision'] === 'masquer') {
-                $db->execute('UPDATE carte SET active = false WHERE id = :id', ['id' => $carteId]);
+                // 1. On note la carte (couleur + texte) comme retirée : les prochaines parties
+                //    la recevront déjà masquée (voir PartieRepository::preparerCartes).
+                $db->execute(
+                    'INSERT INTO carte_retiree (couleur, texte)
+                     SELECT couleur, texte FROM carte WHERE id = :id
+                     ON CONFLICT DO NOTHING',
+                    ['id' => $carteId],
+                );
+                // 2. On masque toutes les copies déjà distribuées, pas seulement celle signalée :
+                //    une partie en cours dans une autre room ne doit plus la tirer non plus.
+                $db->execute(
+                    'UPDATE carte c SET active = false
+                     FROM carte signalee
+                     WHERE signalee.id = :id AND c.couleur = signalee.couleur AND lower(c.texte) = lower(signalee.texte)',
+                    ['id' => $carteId],
+                );
             }
 
             return $db->execute(
