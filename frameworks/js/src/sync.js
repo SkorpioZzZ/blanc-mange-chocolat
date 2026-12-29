@@ -62,6 +62,9 @@ export function createPoller({
   }
 
   async function tick() {
+    // refresh() peut arriver alors qu'une requête est déjà programmée : on l'annule.
+    // Sinon chaque refresh() ajouterait une boucle, jusqu'à dépasser la limite du serveur (429).
+    clearTimeout(timer);
     timer = null;
     if (!running || inFlight) return;
     if (isHidden()) return; // reprise gérée par onVisibilityChange
