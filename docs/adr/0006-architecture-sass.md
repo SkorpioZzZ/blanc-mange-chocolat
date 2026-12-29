@@ -1,4 +1,4 @@
-# ADR-0005 : Architecture du framework SASS
+# ADR-0006 : Architecture du framework SASS
 
 - Date : 28 décembre 2026
 - Statut : brouillon (à relire par Alexandre et Aatish)
