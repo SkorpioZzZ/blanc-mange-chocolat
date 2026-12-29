@@ -26,7 +26,7 @@ Sept dossiers (`abstracts`, `vendors`, `base`, `layout`, `components`, `pages`, 
 
 Des couches de la plus générale à la plus spécifique ; chaque couche ne surcharge que les précédentes.
 
-- Avantages : l'ordre de chargement règle les conflits de spécificité (un utilitaire gagne toujours sur un composant) ; colle à un framework, puisque les couches spécifiques à une page restent dans l'application.
+- Avantages : à spécificité égale, la règle chargée en dernier l'emporte : comme composants et utilitaires visent une seule classe, un utilitaire (`.u-mt-4`) passe devant un composant (`.c-button`). Ce n'est vrai que si l'on garde des sélecteurs à une classe : un sélecteur plus spécifique (`.c-panel .c-button`, un id) gagne quel que soit l'ordre ; colle à un framework, puisque les couches spécifiques à une page restent dans l'application.
 - Inconvénients : moins connu que 7-1 ; il faut savoir expliquer pourquoi une règle va dans telle couche.
 
 ### 3. Proposition d'Axel : 7-1 adapté
