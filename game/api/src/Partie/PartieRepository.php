@@ -173,7 +173,7 @@ final class PartieRepository
     public function classement(int $roomId): array
     {
         return $this->db->fetchAll(
-            'SELECT c.rang, c.joueur_id, j.pseudo, c.total FROM classement c JOIN joueur j ON j.id = c.joueur_id
+            'SELECT c.rang, c.joueur_id, j.pseudo, j.avatar, c.total FROM classement c JOIN joueur j ON j.id = c.joueur_id
              WHERE c.room_id = :room ORDER BY c.rang, j.pseudo',
             ['room' => $roomId],
         );

@@ -34,6 +34,7 @@ Un invité (pseudo seul) ou un compte (pseudo et mot de passe).
 | type_compte | VARCHAR(6) | non | `invite` | `invite` ou `compte` | serveur, selon la route appelée |
 | pseudo | VARCHAR(20) | non | — | `^[A-Za-z0-9_-]{3,20}$` ; unique sans tenir compte de la casse | obligatoire, texte, 3 à 20 caractères, mêmes caractères autorisés ; déjà pris : 409 |
 | mot_de_passe_hash | VARCHAR(255) | oui | — | rempli si et seulement si `type_compte = compte` | mot de passe de 8 caractères minimum et 72 octets maximum, haché avant l'écriture, jamais renvoyé |
+| avatar | SMALLINT | non | au hasard, 0 à 5 | ≥ 0 | nombre entier de 0 à 5 (numéro de l'image dans le front) |
 | cree_a | TIMESTAMPTZ | non | `now()` | | serveur |
 
 ### session

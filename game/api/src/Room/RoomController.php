@@ -225,7 +225,7 @@ final class RoomController
             'visibilite' => $room['visibilite'],
             'hoteId' => $host === null ? null : (int) $host['joueur_id'],
             'participants' => array_map(static fn ($p) => [
-                'joueur' => ['id' => (int) $p['joueur_id'], 'pseudo' => $p['pseudo']],
+                'joueur' => ['id' => (int) $p['joueur_id'], 'pseudo' => $p['pseudo'], 'avatar' => (int) $p['avatar']],
                 'pret' => $p['est_prete'],
                 'connecte' => $p['connecte'],
                 'score' => (int) $p['score'],

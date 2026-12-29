@@ -66,24 +66,34 @@ final class JoueurRepository implements UserStore
      * Données publiques d'un joueur. Le hachage du mot de passe n'est jamais sélectionné :
      * il ne peut donc pas fuiter par erreur dans une réponse.
      *
-     * @return array{id: int, pseudo: string, invite: bool}|null
+     * @return array{id: int, pseudo: string, avatar: int, invite: bool}|null
      */
     public function find(int $id): ?array
     {
-        $row = $this->db->fetchOne('SELECT id, pseudo, type_compte FROM joueur WHERE id = :id', ['id' => $id]);
+        $row = $this->db->fetchOne('SELECT id, pseudo, avatar, type_compte FROM joueur WHERE id = :id', ['id' => $id]);
 
         return $row === null ? null : [
             'id' => (int) $row['id'],
             'pseudo' => $row['pseudo'],
+            'avatar' => (int) $row['avatar'],
             'invite' => $row['type_compte'] === 'invite',
         ];
     }
 
-    /** @throws IdentifierTakenException si le pseudo est déjà pris */
-    public function rename(int $id, string $pseudo): void
+    /**
+     * Change le pseudo, l'avatar, ou les deux. null = « ne pas toucher à ce champ » :
+     * COALESCE(:avatar, avatar) prend la nouvelle valeur si elle existe, sinon garde l'ancienne.
+     * Une seule requête : si le pseudo est déjà pris, l'avatar n'est pas changé non plus.
+     *
+     * @throws IdentifierTakenException si le pseudo est déjà pris
+     */
+    public function updateProfile(int $id, ?string $pseudo, ?int $avatar): void
     {
         try {
-            $this->db->execute('UPDATE joueur SET pseudo = :pseudo WHERE id = :id', ['pseudo' => $pseudo, 'id' => $id]);
+            $this->db->execute(
+                'UPDATE joueur SET pseudo = COALESCE(:pseudo, pseudo), avatar = COALESCE(:avatar, avatar) WHERE id = :id',
+                ['pseudo' => $pseudo, 'avatar' => $avatar, 'id' => $id],
+            );
         } catch (PDOException $e) {
             throw self::translate($e);
         }
@@ -97,7 +107,8 @@ final class JoueurRepository implements UserStore
      * ses participations partiraient avec lui et casseraient les parties des autres joueurs
      * (manches dont il était le juge, classements, scores).
      *
-     * Ce qui est effacé : le pseudo (remplacé par « Joueur supprimé »), le mot de passe,
+     * Ce qui est effacé : le pseudo (remplacé par « Joueur supprimé »), l'avatar choisi
+     * (remplacé par un numéro au hasard, la valeur par défaut de la colonne), le mot de passe,
      * toutes les sessions (déconnexion de tous ses appareils) et le lien vers ses actions
      * dans le journal. Ce qui reste : un identifiant sans aucune donnée personnelle,
      * relié aux parties pour que l'historique des autres reste juste.
@@ -115,7 +126,7 @@ final class JoueurRepository implements UserStore
             }
 
             $this->db->execute(
-                'UPDATE joueur SET pseudo = :pseudo, mot_de_passe_hash = NULL, supprime_a = now() WHERE id = :id',
+                'UPDATE joueur SET pseudo = :pseudo, avatar = DEFAULT, mot_de_passe_hash = NULL, supprime_a = now() WHERE id = :id',
                 ['pseudo' => self::PSEUDO_SUPPRIME, 'id' => $id],
             );
             $this->db->execute('DELETE FROM session WHERE joueur_id = :id', ['id' => $id]);

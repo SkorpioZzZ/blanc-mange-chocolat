@@ -119,12 +119,12 @@ final class RoomRepository
     /**
      * Joueurs présents, dans l'ordre d'arrivée, avec leur score et leur présence.
      *
-     * @return list<array{joueur_id: int, pseudo: string, est_hote: bool, est_prete: bool, connecte: bool, score: int}>
+     * @return list<array{joueur_id: int, pseudo: string, avatar: int, est_hote: bool, est_prete: bool, connecte: bool, score: int}>
      */
     public function participants(int $roomId): array
     {
         return $this->db->fetchAll(
-            'SELECT p.joueur_id, j.pseudo, p.est_hote, p.est_prete,
+            'SELECT p.joueur_id, j.pseudo, j.avatar, p.est_hote, p.est_prete,
                     p.vu_a > now() - make_interval(secs => :presence) AS connecte,
                     COALESCE((SELECT sum(s.points) FROM score s WHERE s.participation_id = p.id), 0) AS score
              FROM participation p JOIN joueur j ON j.id = p.joueur_id
