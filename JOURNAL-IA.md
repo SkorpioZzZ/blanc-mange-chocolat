@@ -18,7 +18,7 @@ Le détail technique des sessions de code (prompt complet, corrections, limites)
 | 10 (21-22 déc.) | `2026-12-21-concurrence-rgpd.md`, `2026-12-22-dictionnaire-et-uml.md` |
 | 12 (23 déc.) | `2026-12-23-suppression-compte.md` (branche `fix/sko-40-anonymiser-compte`) |
 
-Dernière mise à jour : 26 décembre 2026.
+Dernière mise à jour : 29 décembre 2026.
 
 ## Session 1 - 1er décembre 2026 : fichier d'instructions et Linear
 
@@ -250,7 +250,7 @@ Dernière mise à jour : 26 décembre 2026.
 ## Bilan
 
 - La grande majorité du code et des documents a été générée par l'IA. Mon rôle a été de demander, de décider (types de rooms, manche de départage, répartition du jeu) et d'ouvrir ou fusionner les PR.
-- Ce que j'ai vérifié moi-même : peu de choses. Le lancement avec Docker, l'inscription testée à la main (session 7) et, le 26 décembre, la suite de tests de SKO-40 lancée moi-même (session 12). Le reste a été testé par les tests écrits par l'IA, et par Aatish pour le moteur. Mesure prise le 23 décembre : je teste moi-même chaque livraison avant de la considérer comme terminée.
+- Ce que j'ai vérifié moi-même : peu de choses. Le lancement avec Docker, l'inscription testée à la main (session 7) et, le 26 décembre, la suite de tests de SKO-40 lancée moi-même (session 12). Depuis : le 28 décembre, une partie à trois joueurs jouée à la main sur le front (PR 23), où j'ai remarqué qu'un joueur de test d'une partie non terminée restait « prêt » dans le salon ; le 29 décembre, les tests du framework JS (PR 28, 45 sur 45) et du paquet de cartes (PR 29, 67 sur 67). Le reste a été testé par les tests écrits par l'IA, et par Aatish pour le moteur. Mesure prise le 23 décembre : je teste moi-même chaque livraison avant de la considérer comme terminée.
 - Les erreurs de l'IA ne m'ont pas marqué sur le moment, mais les traces en montrent plusieurs : le champ `motDePasse` au lieu de `password` dans sa commande de test, un test cité dans une consigne qui n'existait pas, `room.version` présenté à tort comme un verrou optimiste, une PR annoncée comme fermée alors qu'elle était fusionnée.
 - Ce que j'ai appris : comment réaliser un projet en groupe (tickets, branches, pull requests, relecture, répartition du travail).
 - Autre IA que Claude : aucune pour l'instant.
