@@ -13,7 +13,11 @@ import { api, notifier, session } from '../services.js';
 import { messageErreur } from '../textes.js';
 import { avatar, bouton, icone } from './elements.js';
 
-const MOTIFS = { victoire: 'victoire', rapidite: 'bonus de rapidité', departage: 'départage' };
+// Motifs envoyés par l'API (MoteurPartie) : on les traduit pour l'affichage.
+const MOTIFS = { victoire: 'victoire', bonus_rapidite: 'bonus de rapidité', pire_carte: 'pire proposition' };
+const TYPES = { classique: 'Classique', eclair: 'Éclair', eliminatoire: 'Éliminatoire' };
+// En manche Éliminatoire, on vote pour la proposition la plus nulle et son auteur perd 1 point.
+const estEliminatoire = (objet) => objet?.type === 'eliminatoire';
 
 /**
  * Phrase complète : les trous « ____ » de la carte noire remplacés par les cartes posées.
@@ -116,7 +120,8 @@ export class EcranPartie extends Component {
       h('div', { className: 'l-stack j-jeu' },
         h('div', { className: 'j-titre' },
           h('div', null,
-            h('h1', null, `Manche ${round.numero}${round.estDepartage ? ' (départage)' : ''}`),
+            h('h1', null, `Manche ${round.numero}${round.estDepartage ? ' (départage)' : ''}`,
+              round.type && h('span', { className: `c-badge j-type j-type--${round.type}` }, TYPES[round.type] ?? round.type)),
             h('p', { className: 'j-phase' }, titres[round.statut] ?? '')),
           // aria-live off : un lecteur d'écran qui annonce chaque seconde rendrait le jeu injouable.
           h('p', { className: 'c-badge j-chrono', role: 'timer', 'aria-live': 'off' },
@@ -132,6 +137,14 @@ export class EcranPartie extends Component {
   }
 
   pose() {
+    // Si personne n'a posé, le serveur passe directement à la manche suivante, sans phase
+    // « resultat » : on l'explique ici, sinon les joueurs changent de manche sans comprendre.
+    const annulee = this.props.resultat?.statut === 'annulee'
+      && h('p', { role: 'status', className: 'j-info j-annulee' }, 'Manche précédente annulée : personne n’a posé à temps.');
+    return h('div', { className: 'l-stack' }, annulee, this.poseJoueur());
+  }
+
+  poseJoueur() {
     const { round } = this.props;
     const { main, choix, envoi } = this.state;
     const moi = session.joueur?.id;
@@ -174,10 +187,13 @@ export class EcranPartie extends Component {
     const peutVoter = modeJuge ? round.jugeId === moi : true;
     const aVote = round.aVote.includes(moi);
 
+    const pire = estEliminatoire(round);
+    const cible = pire ? 'la proposition la plus nulle' : 'sa proposition préférée';
     let consigne;
     if (aVote) consigne = 'Vote envoyé. On attend les autres.';
-    else if (!peutVoter) consigne = `${this.pseudo(round.jugeId)} (le juge) choisit sa proposition préférée…`;
-    else consigne = modeJuge ? 'Tu es le juge : choisis ta proposition préférée.' : 'Vote pour ta proposition préférée (pas la tienne !).';
+    else if (!peutVoter) consigne = `${this.pseudo(round.jugeId)} (le juge) choisit ${cible}…`;
+    else if (modeJuge) consigne = pire ? 'Tu es le juge : choisis la proposition la plus nulle. Son auteur perd 1 point.' : 'Tu es le juge : choisis ta proposition préférée.';
+    else consigne = pire ? 'Vote pour la proposition la plus nulle (pas la tienne !). Son auteur perd 1 point.' : 'Vote pour ta proposition préférée (pas la tienne !).';
 
     const actif = peutVoter && !aVote;
     return h('section', { className: 'l-stack', 'aria-labelledby': 'titre-vote' },
@@ -196,7 +212,7 @@ export class EcranPartie extends Component {
           : h('div', { className: 'j-proposition j-proposition--fixe' }, contenu));
       })),
       actif && bouton({
-        texte: 'Voter pour cette proposition',
+        texte: pire ? 'Désigner la pire proposition' : 'Voter pour cette proposition',
         variante: 'c-button--lg c-button--block',
         occupe: envoi,
         inactif: vote === null || envoi,
@@ -211,22 +227,24 @@ export class EcranPartie extends Component {
     if (resultat.statut === 'annulee') return h('p', { role: 'status', className: 'j-info' }, 'Manche annulée : personne n’a posé à temps.');
 
     const auteur = (id) => resultat.auteurs.find((a) => a.propositionId === id);
-    const gagnante = auteur(resultat.propositionGagnanteId);
+    const designee = auteur(resultat.propositionGagnanteId);
+    const pire = estEliminatoire(resultat);
+    let titre = 'Aucune proposition désignée.';
+    if (designee) titre = pire ? `${this.pseudo(designee.joueurId)} a la pire proposition !` : `${this.pseudo(designee.joueurId)} remporte la manche !`;
     return h('section', { className: 'l-stack', 'aria-labelledby': 'titre-resultat' },
-      h('h2', { id: 'titre-resultat', role: 'status' }, gagnante
-        ? `${this.pseudo(gagnante.joueurId)} remporte la manche !`
-        : 'Aucune proposition gagnante.'),
+      h('h2', { id: 'titre-resultat', role: 'status' }, titre),
       h('ul', { className: 'j-propositions' }, round.propositions.map((p) => {
         const a = auteur(p.id);
-        const gagne = p.id === resultat.propositionGagnanteId;
-        return h('li', null, h('div', { className: `j-proposition j-proposition--fixe${gagne ? ' j-proposition--gagnante' : ''}` },
+        const designee = p.id === resultat.propositionGagnanteId;
+        const classe = designee ? (pire ? ' j-proposition--pire' : ' j-proposition--gagnante') : '';
+        return h('li', null, h('div', { className: `j-proposition j-proposition--fixe${classe}` },
           remplir(round.carteNoire.texte, p.cartes),
           h('span', { className: 'j-proposition__auteur' },
-            gagne && icone('couronne'),
+            designee && !pire && icone('couronne'),
             `${a ? this.pseudo(a.joueurId) : '?'} · ${a?.voix ?? 0} voix`)));
       })),
       resultat.points.length > 0 && h('ul', { className: 'j-points' }, resultat.points.map((pt) =>
-        h('li', null, `+${pt.points} pour ${this.pseudo(pt.joueurId)} (${MOTIFS[pt.motif] ?? pt.motif})`))));
+        h('li', null, `${pt.points > 0 ? '+' : ''}${pt.points} pour ${this.pseudo(pt.joueurId)} (${MOTIFS[pt.motif] ?? pt.motif})`))));
   }
 
   scores() {

@@ -76,6 +76,11 @@
   &:is(button) { cursor: pointer; }
   &:focus-visible { outline: 3px solid color('focus'); outline-offset: 3px; }
 
+  &--pire {
+    border-color: #c0392b;
+    box-shadow: 0 0 0 3px #c0392b;
+  }
+
   &--choisie, &--gagnante {
     border-color: #f5a623;
     box-shadow: 0 0 0 3px #f5a623;
@@ -133,3 +138,8 @@
 }
 
 .j-fin .j-scores { text-align: start; }
+
+// Type de manche à côté du numéro, et manche annulée.
+.j-type { margin-inline-start: space(2); vertical-align: middle; font-size: 1rem; }
+.j-type--eliminatoire { background: #c0392b; color: #fff; }
+.j-annulee { color: #8a4b00; }
