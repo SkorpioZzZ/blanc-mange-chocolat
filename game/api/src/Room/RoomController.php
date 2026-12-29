@@ -165,6 +165,8 @@ final class RoomController
         $joueurId = self::userId($request);
         $roomId = self::roomId($request);
         $this->guarded($request, 'room.state', $roomId, fn () => $this->lobby->view($joueurId, $roomId, touch: true));
+        // Salle d'attente : un joueur a pu devenir absent depuis le dernier appel (voir LobbyService).
+        $this->lobby->refreshPresence($roomId);
 
         // Minuteurs : si une échéance est dépassée, c'est cette interrogation qui fait avancer
         // la partie (voir MoteurPartie). Puis on relit la room, dont la version a pu changer.

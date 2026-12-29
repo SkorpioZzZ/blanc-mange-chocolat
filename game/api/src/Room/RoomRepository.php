@@ -160,6 +160,19 @@ final class RoomRepository
         );
     }
 
+    /**
+     * Donne le rôle d'hôte à un autre joueur. Deux requêtes, dans cet ordre : l'index unique
+     * participation_un_hote refuserait deux hôtes, même un instant.
+     */
+    public function setHost(int $roomId, int $joueurId): void
+    {
+        $this->db->execute('UPDATE participation SET est_hote = false WHERE room_id = :room AND est_hote', ['room' => $roomId]);
+        $this->db->execute(
+            'UPDATE participation SET est_hote = true WHERE room_id = :room AND joueur_id = :joueur AND parti_a IS NULL',
+            ['room' => $roomId, 'joueur' => $joueurId],
+        );
+    }
+
     /** Change le statut et augmente la version : les navigateurs verront le changement. */
     public function update(int $roomId, string $statut): void
     {
