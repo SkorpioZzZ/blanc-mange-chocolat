@@ -13,4 +13,5 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 - `createHttpClient()` : client HTTP sur fetch avec délai maximal (AbortController), nouvelles tentatives à délais croissants limitées aux méthodes idempotentes et aux erreurs temporaires, annulation par signal, `HttpError` (http, timeout, network, abort, parse) qui reprend le format d'erreur `{ code, message, details }`, état de chargement observable.
 - `announce()` (région ARIA live) et `focusElement()`.
 - Protections XSS : pas d'`innerHTML`, URL `javascript:` refusées, écouteurs en chaîne refusés.
-- 43 tests (lanceur intégré de Node, faux DOM sans dépendance), dont un test de généricité.
+- Routeur : une redirection de garde conserve ses paramètres d'URL (`/connexion?suite=…`), et la route courante expose `url`.
+- 44 tests (lanceur intégré de Node, faux DOM sans dépendance), dont un test de généricité.

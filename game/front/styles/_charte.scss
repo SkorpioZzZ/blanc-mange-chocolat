@@ -1,0 +1,46 @@
+// =============================================================================
+// _charte.scss — Couleurs et polices de Blanc Mangé Chocolat
+// -----------------------------------------------------------------------------
+// Pourquoi un fichier à part ? Le framework SASS ne doit pas connaître le jeu.
+// Il garde donc sa palette neutre, et c'est le JEU qui lui passe la sienne ici.
+// @forward (et pas @use) : transmet aussi space(), color()… aux feuilles qui font @use 'charte'.
+// =============================================================================
+@forward '../../../frameworks/sass/framework' with (
+  $theme-overrides: (
+    // Thème clair : écrans de menu (connexion, salon, attente, fin, profil).
+    'light': (
+      'bg': #fce8d1, 'surface': #fff6ea, 'surface-alt': #f6d3ae,
+      'text': #2b0f07, 'text-muted': #5a2612,
+      'border': #f6d3ae, 'border-strong': #94674a,
+      // Texte FONCÉ sur le caramel : le blanc n'aurait que 2,0 de contraste.
+      'primary': #f5a623, 'primary-hover': #ffc861, 'on-primary': #2b0f07,
+      'danger': #b3261e, 'on-danger': #fff6ea,
+      'success': #1f6b3a, 'on-success': #fff6ea,
+      'warning': #8a4b00, 'on-warning': #fff6ea,
+      // Bleu : c'est la seule couleur froide, le focus ne se confond avec rien.
+      'focus': #1d4ed8,
+    ),
+    // Thème sombre : en-tête et table de jeu (data-theme="dark" sur le bloc).
+    'dark': (
+      'bg': #2b0f07, 'surface': #3f1a0e, 'surface-alt': #5a2612,
+      'text': #fff6ea, 'text-muted': #f6d3ae,
+      'border': #5a2612, 'border-strong': #c99a78,
+      'primary': #f5a623, 'primary-hover': #ffc861, 'on-primary': #2b0f07,
+      'danger': #ffb4a8, 'on-danger': #2b0f07,
+      'success': #8fe0ab, 'on-success': #2b0f07,
+      'warning': #ffc861, 'on-warning': #2b0f07,
+      'focus': #ffc861,
+    ),
+  ),
+  $token-overrides: (
+    // Les fichiers de police sont à héberger dans le projet, pas à charger chez
+    // Google : sinon l'adresse IP de chaque joueur lui serait envoyée.
+    'font-family': (
+      // Doubles guillemets : sans eux, SASS écrit Baloo 2 nu et le navigateur
+      // ignore la police (un nom CSS sans guillemets ne peut pas contenir « 2 » seul).
+      'base': ('"Nunito"', system-ui, sans-serif),
+      'title': ('"Baloo 2"', system-ui, sans-serif),
+    ),
+    'radius': ('md': 0.75rem, 'lg': 1.25rem),
+  )
+);

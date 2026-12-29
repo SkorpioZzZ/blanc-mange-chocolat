@@ -115,3 +115,19 @@ test('JS-26 popstate (bouton Précédent) resynchronise la route ; stop retire l
   assert.equal(win.listeners.popstate, undefined);
   assert.equal(win.docListeners.click, undefined);
 });
+
+test('JS-44 une redirection de garde garde ses paramètres dans l\'adresse affichée', () => {
+  const win = fakeWindow('/profil/42');
+  const router = createRouter({
+    routes: [
+      { path: '/connexion', component: Login },
+      { path: '/profil/:id', component: Profile, guard: ({ path }) => `/connexion?suite=${encodeURIComponent(path)}` },
+    ],
+    window: win,
+  });
+  router.start();
+  assert.equal(router.current().component, Login);
+  assert.equal(router.current().query.suite, '/profil/42');
+  // Sans cela, un rechargement de la page oublierait où aller ensuite.
+  assert.equal(win.location.search, '?suite=%2Fprofil%2F42');
+});
