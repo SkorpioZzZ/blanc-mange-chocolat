@@ -67,4 +67,11 @@ export const api = {
   main: (id) => appeler('GET', `/rooms/${id}/hand`),
   poser: (id, mancheId, cartes) => appeler('POST', `/rooms/${id}/rounds/${mancheId}/answers`, { body: { cartes } }),
   voter: (id, mancheId, propositionId) => appeler('POST', `/rooms/${id}/rounds/${mancheId}/votes`, { body: { propositionId } }),
+
+  // Chat (SKO-42). « after » absent = les derniers messages ; sinon, ceux qui suivent ce numéro.
+  messages: (id, after) => appeler('GET', `/rooms/${id}/messages`, { query: { after }, retries: 0 }),
+  envoyerMessage: (id, texte) => appeler('POST', `/rooms/${id}/messages`, { body: { texte } }),
+
+  // Revanche (SKO-43) : renvoie la NOUVELLE salle.
+  proposerRevanche: (id) => appeler('POST', `/rooms/${id}/rematch`),
 };

@@ -10,24 +10,52 @@ import { aller } from '../navigation.js';
 import { api, notifier, session } from '../services.js';
 import { CONTENUS, messageErreur, MODES, phraseAttente, texteFin } from '../textes.js';
 import { avatar, bandeauReconnexion, bouton, icone } from '../composants/elements.js';
+import { Chat } from '../composants/Chat.js';
 import { EcranPartie } from '../composants/EcranPartie.js';
 import { FinPartie } from '../composants/FinPartie.js';
 
 const INTERVALLE = 3000;
 
+// decalage = heure du serveur - heure du PC : le chrono suit le serveur, pas l'horloge du joueur.
+// revancheId : nouvelle salle proposée après la partie (null = personne n'en a proposé).
+const ETAT_INITIAL = {
+  room: null, round: null, resultat: null, classement: null, decalage: 0, coupure: false, envoi: null,
+  dernierMessageId: 0, revancheId: null,
+};
+
 export class PageSalle extends Component {
   constructor(props) {
     super(props);
-    // decalage = heure du serveur - heure du PC : le chrono suit le serveur, pas l'horloge du joueur.
-    this.state = { room: null, round: null, resultat: null, classement: null, decalage: 0, coupure: false, envoi: null };
+    this.state = ETAT_INITIAL;
   }
 
   onMount() {
+    this.suivre(this.props.params.id);
+  }
+
+  /**
+   * Revanche : on passe de /salle/12 à /salle/13. C'est la même page, donc le DOM virtuel garde
+   * ce composant et onMount n'est PAS rappelé : sans ceci, on resterait sur l'ancienne salle.
+   */
+  onUpdate(prevProps) {
     const { id } = this.props.params;
+    if (id === prevProps.params.id) return;
+    this.poller.stop();
+    this.setState(ETAT_INITIAL);
+    this.suivre(id);
+  }
+
+  /** Interroge l'état de la salle « id » jusqu'à ce qu'on la quitte. */
+  suivre(id) {
     this.poller = createPoller({
       interval: INTERVALLE,
       request: async (version) => {
         const etat = await api.etatRoom(id, version);
+        // Lu ici et pas dans onData : un message de chat ne change pas la version de la salle,
+        // donc ce numéro peut avancer alors que « changed » est faux.
+        if (id === this.props.params.id && etat.dernierMessageId !== this.state.dernierMessageId) {
+          this.setState({ dernierMessageId: etat.dernierMessageId });
+        }
         // { changed: false } = rien de neuf : null dit au poller de ne rien redessiner.
         return etat.changed ? { version: etat.version, data: etat } : null;
       },
@@ -38,6 +66,7 @@ export class PageSalle extends Component {
           round: etat.round ?? null,
           resultat: etat.dernierResultat ?? null,
           classement: etat.classementFinal ?? null,
+          revancheId: etat.revancheId ?? null,
           decalage: Date.parse(etat.serverTime) - Date.now(),
         });
         // ADR-0001 : 1 s pendant la partie (pose, vote), 3 s dans la salle d'attente.
@@ -86,6 +115,21 @@ export class PageSalle extends Component {
     this.sortir();
   });
 
+  /** Propose une revanche, ou rejoint celle qu'un autre joueur a déjà proposée (SKO-43). */
+  allerEnRevanche = () => this.agir('revanche', async () => {
+    const { room, revancheId } = this.state;
+    let nouvelle;
+    try {
+      nouvelle = await (revancheId === null ? api.proposerRevanche(room.id) : api.rejoindreRoom(revancheId));
+    } catch (erreur) {
+      // Un autre joueur a cliqué juste avant nous : le serveur donne le numéro de sa revanche.
+      if (erreur.code !== 'REMATCH_EXISTS') throw erreur;
+      nouvelle = await api.rejoindreRoom(erreur.details.roomId);
+    }
+    // On ne quitte PAS l'ancienne salle : elle est finie, le serveur ne la compte plus.
+    aller(`/salle/${nouvelle.id}`, { remplacer: true });
+  });
+
   copierLien = async () => {
     const lien = `${location.origin}/rejoindre/${this.state.room.codeInvitation}`;
     try {
@@ -99,11 +143,13 @@ export class PageSalle extends Component {
 
   render() {
     const { room, coupure } = this.state;
-    return h('div', { className: 'l-container j-page' },
+    return h('div', { className: 'l-container j-page j-page--chat' },
       bandeauReconnexion(coupure),
       room === null
         ? h('h1', null, 'Ouverture de la salle…')
-        : h('div', null, ['attente', 'prete'].includes(room.statut) ? this.attente(room) : this.partieLancee(room)));
+        : h('div', null, ['attente', 'prete'].includes(room.statut) ? this.attente(room) : this.partieLancee(room)),
+      // Toujours au même endroit : le chat garde son texte en cours quand la partie commence.
+      h('div', null, room !== null && h(Chat, { roomId: room.id, dernierMessageId: this.state.dernierMessageId })));
   }
 
   attente(room) {
@@ -190,7 +236,32 @@ export class PageSalle extends Component {
       });
     }
     // terminee ou abandonnee : classement final (étape 3 de SKO-33).
-    return FinPartie({ room, classement: this.state.classement, pied: this.boutonQuitter('Retour au salon') });
+    return FinPartie({
+      room,
+      classement: this.state.classement,
+      pied: h('div', { className: 'l-stack' },
+        // Pas de revanche pour une partie abandonnée : le serveur la refuserait.
+        room.statut === 'terminee' && this.revanche(),
+        this.boutonQuitter('Retour au salon')),
+    });
+  }
+
+  revanche() {
+    const { envoi, revancheId } = this.state;
+    const proposee = revancheId !== null;
+    return h('div', { className: 'l-stack l-stack--2' },
+      // role="status" : la phrase est lue quand un autre joueur propose une revanche.
+      h('p', { id: 'aide-revanche', role: 'status', className: 'j-phrase' }, proposee
+        ? 'Une revanche est proposée !'
+        : 'Même groupe, mêmes réglages : les autres pourront te rejoindre.'),
+      bouton({
+        texte: proposee ? 'Rejoindre la revanche' : 'Revanche',
+        variante: 'c-button--lg c-button--block',
+        occupe: envoi === 'revanche',
+        inactif: envoi !== null,
+        'aria-describedby': 'aide-revanche',
+        onClick: this.allerEnRevanche,
+      }));
   }
 
   boutonQuitter(texte) {

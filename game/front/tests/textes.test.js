@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HttpError } from '../src/framework.js';
-import { erreursParChamp, messageErreur, phraseAttente, texteFin } from '../src/textes.js';
+import { erreurChat, erreursParChamp, messageErreur, phraseAttente, texteFin } from '../src/textes.js';
 
 const room = (...joueurs) => ({
   hoteId: 1,
@@ -50,4 +50,10 @@ test('FR-11 les erreurs de validation sont rangées par champ', () => {
   });
   assert.deepEqual(erreursParChamp(erreur), { nom: 'Doit contenir 3 caractères', finValeur: 'Est obligatoire' });
   assert.deepEqual(erreursParChamp(new HttpError('network', 'x')), {});
+});
+
+test('FR-13 chat : écrire trop vite dit combien de secondes attendre', () => {
+  const trop = (details) => new HttpError('http', 'x', { status: 429, code: 'TOO_MANY_REQUESTS', details });
+  assert.equal(erreurChat(trop({ retry_after: 4 })), 'Tu écris trop vite. Réessaie dans 4 s.');
+  assert.match(erreurChat(trop(null)), /Attends/); // sans délai connu, phrase générale
 });

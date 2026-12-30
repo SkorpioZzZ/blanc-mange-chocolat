@@ -10,7 +10,7 @@
   background-color: currentColor;
   mask: var(--j-icone) center / contain no-repeat;
 
-  @each $nom in (accueil, attention, cle, coche, copier, couronne, horloge, joueurs, plus, sortie) {
+  @each $nom in (accueil, attention, bulle, cle, coche, copier, couronne, horloge, joueurs, plus, sortie) {
     &--#{$nom} { --j-icone: url('/assets/icones/#{$nom}.svg'); }
   }
 }

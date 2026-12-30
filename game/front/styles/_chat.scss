@@ -1,0 +1,73 @@
+// Chat de partie (SKO-42) : bouton fixé en bas à droite, panneau qui s'ouvre au-dessus.
+@use 'charte' as *;
+
+// Place libre en bas de page : le bouton du chat ne cache jamais le dernier bouton du jeu.
+.j-page--chat { padding-bottom: 6rem; }
+
+.j-chat {
+  position: fixed;
+  inset-inline: space(4);
+  bottom: space(4);
+  z-index: token('z', 'raised'); // au-dessus de la page, sous les notifications
+  display: flex;
+  // Le bouton vient en premier dans le HTML (clavier), mais se dessine sous le panneau.
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: space(3);
+  pointer-events: none; // la zone vide à côté du bouton laisse passer les clics
+
+  > * { pointer-events: auto; }
+
+  @include breakpoint-up('md') { inset-inline: auto space(6); width: 24rem; }
+
+  &__nouveau { background-color: color('primary'); color: color('on-primary'); }
+
+  &__panneau {
+    display: flex;
+    flex-direction: column;
+    gap: space(3);
+    width: 100%;
+    // dvh suit la hauteur réellement visible, même quand le clavier du téléphone s'ouvre.
+    height: min(28rem, 100dvh - 8rem);
+    padding: space(4);
+  }
+
+  &__liste {
+    flex: 1;
+    min-height: 0; // sans cela, la liste pousserait le champ hors du panneau au lieu de défiler
+    overflow-y: auto;
+    padding: space(2);
+    border: 2px solid color('border-strong');
+    border-radius: token('radius', 'md');
+    background-color: #fff;
+    &:focus-visible { outline: 3px solid color('focus'); outline-offset: 2px; }
+  }
+
+  &__messages { display: grid; gap: space(2); margin: 0; padding: 0; list-style: none; }
+
+  &__envoi {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    // Le bouton reste en face du champ, même quand une erreur s'affiche dessous.
+    align-items: start;
+    gap: space(2);
+    > .c-button { margin-top: 1.9rem; }
+  }
+}
+
+.j-message {
+  max-width: 90%;
+  padding: space(2) space(3);
+  border-radius: token('radius', 'md');
+  background-color: color('surface-alt');
+
+  &--moi { justify-self: end; background-color: color('primary-hover'); }
+
+  p { margin: 0; }
+  &__entete { font-size: token('font-size', 'sm'); }
+  &__texte { overflow-wrap: anywhere; } // un mot de 280 lettres passe à la ligne
+}
+
+// Les notifications s'affichent au même endroit : on les décale pour ne pas cacher le chat.
+.j-app:has(.j-chat) .c-notification-stack { bottom: 5.5rem; }
+.j-app:has(.j-chat__panneau) .c-notification-stack { top: space(4); bottom: auto; }

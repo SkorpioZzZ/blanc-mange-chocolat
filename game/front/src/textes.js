@@ -62,6 +62,15 @@ export function messageErreur(erreur) {
   return MESSAGES[erreur.code] ?? erreur.message;
 }
 
+/** Comme messageErreur, mais dit combien de temps attendre quand on écrit trop vite dans le chat. */
+export function erreurChat(erreur) {
+  const secondes = erreur.details?.retry_after;
+  return erreur.status === 429 && secondes ? `Tu écris trop vite. Réessaie dans ${secondes} s.` : messageErreur(erreur);
+}
+
+/** '2026-12-30T14:05:09Z' → « 15:05 », à l'heure de l'ordinateur du joueur. */
+export const heure = (iso) => new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
 /**
  * Erreurs de validation de l'API : { fields: { nom: ['doit…', …] } } → { nom: 'Doit…' }.
  * On garde la première erreur de chaque champ : une correction à la fois.
