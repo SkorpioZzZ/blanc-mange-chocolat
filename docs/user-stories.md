@@ -246,7 +246,7 @@ En tant que **joueur**, je veux **écrire aux autres joueurs**, afin de **réagi
 - Trop de messages d'affilée sont bloqués (429).
 - Seuls les membres de la partie lisent et écrivent.
 
-Codé côté serveur (`/api/rooms/{roomId}/messages`, table `message`, SKO-42) ; reste l'écran. **Demandé par le sujet (B4).**
+Codé côté serveur (`/api/rooms/{roomId}/messages`, table `message`, SKO-42) ; et à l'écran (`composants/Chat.js`). **Demandé par le sujet (B4).**
 
 ### US25 : gérer son profil et ses données (Should)
 
@@ -321,7 +321,7 @@ En tant que **joueur d'une partie finie**, je veux **relancer une partie avec le
 - Les joueurs de la partie finie sont invités à la rejoindre, sans code, même si la partie est privée.
 - Une seule revanche par partie (409 `REMATCH_EXISTS`), sauf si elle a été abandonnée.
 
-Fait côté API (`POST /api/rooms/{roomId}/rematch`, `revancheId` dans `GET /state`), bouton à faire. **Demandé par le sujet (B4).**
+Fait côté API (`POST /api/rooms/{roomId}/rematch`, `revancheId` dans `GET /state`) et à l'écran de fin. **Demandé par le sujet (B4).**
 
 Tests : REV-01 à REV-08.
 
