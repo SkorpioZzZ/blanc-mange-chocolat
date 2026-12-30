@@ -54,7 +54,7 @@ Le code est dans `Framework\Auth` (branche `feat/php-middleware-auth`) :
 
 **Risque assumé** : un jeton lisible par le JavaScript peut être volé par une faille XSS. D'où l'échappement systématique des données dans le framework JS, et le stockage du jeton en mémoire ou dans `sessionStorage` (effacé à la fermeture de l'onglet) plutôt que dans `localStorage`.
 
-> À trancher par Alexandre : mémoire seule (plus sûr, mais il faut se reconnecter après un rechargement de page) ou `sessionStorage`.
+**Stockage côté front (SKO-32, 28 décembre 2026) : `sessionStorage`.** En mémoire seule, un simple rechargement déconnecterait le joueur, et un invité, qui n'a pas de mot de passe, perdrait définitivement son compte et sa place dans la partie. Le risque XSS reste réel ; il est réduit par trois protections : aucun `innerHTML` dans le framework, une règle CSP (`script-src` limité à notre serveur, dans `game/front/index.html`) et l'expiration au bout de 8 h.
 
 ## Conséquences
 

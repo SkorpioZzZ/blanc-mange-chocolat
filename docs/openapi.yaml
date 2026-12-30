@@ -200,15 +200,16 @@ paths:
       tags: [Profil]
       summary: Supprimer mon compte (RGPD)
       description: |
-        Supprime le compte et ses sessions. Avec le schéma actuel (ON DELETE CASCADE), ses participations et ses scores
-        sont aussi supprimés. Anonymiser le compte plutôt que le supprimer, pour garder l'historique des autres joueurs,
-        est une évolution possible.
+        Anonymise le compte (SKO-40) : le pseudo devient « Joueur supprimé », le mot de passe et toutes les sessions
+        sont effacés (connexion impossible), l'ancien pseudo est libéré. Les parties, manches et scores restent,
+        pour que l'historique et les classements des autres joueurs restent justes. Refusé tant que le joueur est
+        dans une room active : il doit d'abord la quitter.
       responses:
-        '204': { description: 'Compte supprimé' }
+        '204': { description: 'Compte anonymisé' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '500': { $ref: '#/components/responses/InternalError' }
         '409':
-          description: Le joueur est dans une partie en cours (`IN_GAME`)
+          description: Le joueur est dans une room active, en attente ou en cours (`IN_GAME`)
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -397,7 +398,10 @@ paths:
     put:
       tags: [Room]
       summary: Passer « prêt » ou « pas prêt » dans la salle d'attente
-      description: Quand la room compte au moins 3 joueurs et qu'ils sont tous prêts, elle passe de `attente` à `prete` ; sinon elle revient à `attente`.
+      description: |
+        Quand la room compte au moins 3 joueurs **connectés** et qu'ils sont tous prêts, elle passe de `attente` à `prete` ;
+        sinon elle revient à `attente`. Un joueur est « connecté » s'il a interrogé `/state` depuis moins de 60 s :
+        un joueur absent (onglet fermé) ne bloque donc plus le lancement.
       parameters:
         - $ref: '#/components/parameters/RoomId'
       requestBody:
@@ -428,7 +432,8 @@ paths:
       tags: [Room]
       summary: Lancer la partie (hôte uniquement)
       description: |
-        Passe la room de `prete` à `en_cours`. Le serveur génère les cartes (IA, ou cartes de secours en cas
+        Passe la room de `prete` à `en_cours`. Les joueurs absents depuis plus de 60 s (voir `/ready`) sont retirés
+        de la room à ce moment-là ; s'ils reviennent, `/state` leur répond 403 `NOT_MEMBER`. Le serveur génère les cartes (IA, ou cartes de secours en cas
         d'échec), distribue les mains et crée la première manche au statut `pose`.
       parameters:
         - $ref: '#/components/parameters/RoomId'
@@ -479,6 +484,9 @@ paths:
 
         Avec `since` égal à la version actuelle, le serveur renvoie une réponse minimale `{ changed: false }`
         (mesure de sobriété). Sinon, il renvoie l'état complet.
+
+        En salle d'attente, chaque appel met à jour la présence du joueur. Si l'hôte est absent depuis plus de 60 s,
+        le rôle d'hôte passe au joueur connecté arrivé le plus tôt (la version augmente).
 
         Le compte à rebours se calcule avec `serverTime` et `round.phaseEndsAt`, jamais avec l'heure seule du navigateur.
       parameters:
@@ -859,7 +867,21 @@ paths:
                   enum: [masquer, rejeter]
                   description: '`masquer` cache la carte et passe ses signalements à `traite` ; `rejeter` garde la carte et les passe à `rejete`.'
       responses:
-        '200': { description: 'Décision enregistrée' }
+        '200':
+          description: 'Décision enregistrée. Idempotent : refaire la même décision renvoie `signalements_traites` à 0.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  carte_id: { type: integer }
+                  decision: { type: string, enum: [masquer, rejeter] }
+                  signalements_traites: { type: integer }
+        '422':
+          description: Décision invalide (`VALIDATION_FAILED`)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '415': { $ref: '#/components/responses/UnsupportedMediaType' }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -876,7 +898,12 @@ components:
       type: apiKey
       in: header
       name: X-Admin-Key
-      description: Clé à portée limitée, réservée aux outils internes no code. Jamais côté navigateur.
+      description: |
+        Clé à portée limitée, réservée aux outils internes no code. Jamais côté navigateur.
+        Chaque appel doit AUSSI être signé : en-têtes `X-BMC-Timestamp` (secondes Unix) et
+        `X-BMC-Signature` (`v1=` + HMAC-SHA256 hexadécimal de `horodatage.MÉTHODE.chemin?requête.corps`
+        avec `ADMIN_SIGNING_SECRET`), voir docs/contrat-webhooks.md section 6.
+        Refus en 401 : `UNAUTHENTICATED` (clé), `INVALID_SIGNATURE` (signature), `STALE_REQUEST` (horodatage à plus de 300 s).
 
   parameters:
     RoomId:

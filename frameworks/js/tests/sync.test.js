@@ -112,6 +112,27 @@ test('JS-30 setInterval change la fréquence (fréquence adaptative)', async () 
   assert.ok(calls >= 4, `au moins 4 requêtes après accélération (reçu ${calls})`);
 });
 
+test('JS-45 refresh() remplace la requête programmée : une seule boucle, même après plusieurs appels', async () => {
+  let calls = 0;
+  const poller = createPoller({
+    request: async () => { calls++; return null; },
+    onData: () => {},
+    interval: 60,
+    document: fakeDocument(),
+  });
+  poller.start();
+  await wait(5);
+  for (let i = 0; i < 4; i++) {
+    poller.refresh();
+    await wait(5);
+  }
+
+  calls = 0;
+  await wait(150); // au plus 3 intervalles de 60 ms ; avec une boucle par refresh() : 10 requêtes
+  poller.stop();
+  assert.ok(calls >= 1 && calls <= 3, `une seule boucle attendue (reçu ${calls} requêtes)`);
+});
+
 test('JS-31 horloge serveur : décalage, latence et temps restant jamais négatif', () => {
   let local = 1_000_000;
   const clock = createServerClock(() => local);

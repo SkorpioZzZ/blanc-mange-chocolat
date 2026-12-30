@@ -27,19 +27,31 @@ final class PartieRepository
     // ---------------------------------------------------------------- cartes et mains
 
     /**
-     * Copie le jeu de cartes de secours dans la partie (carte.room_id est obligatoire).
-     * L'IA (SKO-34) remplacera cette copie ; le jeu de secours restera le plan B (risque T5).
-     * S'il n'existe aucune carte pour le contenu choisi (« hard » pas encore écrit), on prend
-     * le contenu « classique ».
+     * Copie le paquet de cartes (carte_secours) dans la partie : carte.room_id est obligatoire.
+     * L'IA (SKO-34) remplacera cette copie ; le paquet restera le plan B (risque T5).
+     *
+     * Une room « hard » reçoit les cartes classiques ET les cartes hard : les cartes hard
+     * seules ne suffiraient pas à tenir une partie à 8. Une room classique ne reçoit jamais
+     * de carte hard.
      */
     public function preparerCartes(int $roomId, string $contenu): void
     {
-        $existe = $this->db->fetchOne('SELECT 1 FROM carte_secours WHERE contenu = :c LIMIT 1', ['c' => $contenu]);
         $this->db->execute(
-            'INSERT INTO carte (room_id, couleur, texte, nb_trous)
-             SELECT :room, couleur, texte, nb_trous FROM carte_secours WHERE contenu = :contenu
-             ON CONFLICT DO NOTHING',
-            ['room' => $roomId, 'contenu' => $existe === null ? 'classique' : $contenu],
+            "INSERT INTO carte (room_id, couleur, texte, nb_trous)
+             SELECT :room, couleur, texte, nb_trous FROM carte_secours
+             WHERE contenu = 'classique' OR contenu = :contenu
+             ON CONFLICT DO NOTHING",
+            ['room' => $roomId, 'contenu' => $contenu],
+        );
+
+        // Les cartes retirées par le modérateur arrivent masquées (active = false) : le moteur
+        // ne tire que les cartes actives. On les garde quand même dans la copie pour que les
+        // compteurs et l'historique restent cohérents.
+        $this->db->execute(
+            'UPDATE carte c SET active = false
+             FROM carte_retiree r
+             WHERE c.room_id = :room AND c.couleur = r.couleur AND lower(c.texte) = lower(r.texte)',
+            ['room' => $roomId],
         );
     }
 

@@ -13,6 +13,7 @@ use Framework\Http\Request;
 use Framework\Http\Response;
 use Framework\Middleware\JsonBodyMiddleware;
 use Framework\Validation\Validator;
+use Game\Webhook\Evenements;
 
 /**
  * Routes des comptes (SKO-29), conformes à docs/openapi.yaml :
@@ -45,6 +46,7 @@ final class CompteController
         private readonly TokenService $tokens,
         private readonly JoueurRepository $joueurs,
         private readonly Validator $validator,
+        private readonly Evenements $evenements,
     ) {
     }
 
@@ -61,6 +63,8 @@ final class CompteController
         // 2. Créer le compte. L'Authenticator (framework) hache le mot de passe avec bcrypt :
         //    la base ne contient jamais le mot de passe lui-même, seulement son « empreinte ».
         $id = (int) $this->auth->register($data['pseudo'], $data['password']);
+        // Prévenir n8n qu'un joueur est arrivé (webhook « joueur.inscrit », SKO-37).
+        $this->evenements->joueurInscrit($id);
 
         // 3. Le joueur est connecté tout de suite : on lui donne un jeton (201 = « créé »).
         return $this->session($id, 201);
@@ -92,6 +96,7 @@ final class CompteController
         } catch (IdentifierTakenException) {
             throw self::pseudoTaken();
         }
+        $this->evenements->joueurInscrit($id);
 
         return $this->session($id, 201);
     }
@@ -128,14 +133,13 @@ final class CompteController
     {
         $id = self::userId($request);
 
-        // Supprimer un joueur au milieu d'une room casserait la partie des autres :
-        // il doit d'abord la quitter (POST /api/rooms/{id}/leave).
-        if ($this->joueurs->isInActiveRoom($id)) {
+        // Le compte est anonymisé, pas effacé : ses parties restent pour les autres joueurs
+        // (voir JoueurRepository::anonymize). Ses sessions sont fermées : le jeton devient invalide.
+        // Un joueur dans une room active doit d'abord la quitter (POST /api/rooms/{id}/leave) :
+        // le faire disparaître en pleine partie bloquerait la manche en cours.
+        if (!$this->joueurs->anonymize($id)) {
             throw new HttpException(409, 'IN_GAME', 'Quittez d\'abord votre room avant de supprimer votre compte');
         }
-
-        // Les sessions sont supprimées avec le joueur (ON DELETE CASCADE) : le jeton devient invalide.
-        $this->joueurs->delete($id);
 
         return new Response(204, '');
     }

@@ -2,6 +2,7 @@
 
 Version Markdown du MCD/MLD d'Axel (v2 du 17 déc. 2026), avec les corrections de la relecture du 18 déc. et la décision sur les types de manches (SKO-18, validée le 18 déc.).
 Le schéma exécutable est dans `game/api/database/migrations/` : en cas d'écart, c'est le SQL qui fait foi.
+Le détail de chaque champ (type, contraintes, défaut, validation) est dans `docs/dictionnaire-donnees.md`.
 
 SGBD : PostgreSQL 18. 14 tables, plus une vue (`classement`) et la table technique `schema_migrations`.
 
@@ -39,9 +40,9 @@ erDiagram
 
 Clé primaire en **gras**, clés étrangères précédées de `#`.
 
-- joueur (**id**, type_compte, pseudo, mot_de_passe_hash, cree_a)
+- joueur (**id**, type_compte, pseudo, mot_de_passe_hash, cree_a, supprime_a)
 - session (**jeton_hash**, #joueur_id, expire_a, cree_a)
-- room (**id**, code, nom, visibilite, mode, contenu, fin_type, fin_valeur, statut, max_joueurs, version, cree_a, terminee_a)
+- room (**id**, code, nom, visibilite, mode, contenu, fin_type, fin_valeur, statut, max_joueurs, version, cree_a, terminee_a, sous_effectif_depuis)
 - participation (**id**, #room_id, #joueur_id, est_hote, est_prete, rejoint_a, parti_a, echeance_reconnexion_a, vu_a)
 - carte (**id**, #room_id, couleur, texte, nb_trous, active)
 - carte_secours (**id**, couleur, texte, nb_trous, contenu)
@@ -67,6 +68,7 @@ Clé primaire en **gras**, clés étrangères précédées de `#`.
 | 7. Statuts de manche | pose, vote, resultat, terminee, annulee (comme la v2, sans `enchere`) |
 | 8. Un vote par manche | `vote.manche_id` + clé primaire (manche_id, votant_id), sans trigger |
 | Relecture croisée avec l'OpenAPI (PR #8, Aatish), migration 0006 | `joueur.email` supprimé (le jeu ne s'en sert pas, minimisation RGPD) ; pseudo de 3 à 20 caractères ; motif de signalement `personne_reelle` ajouté (CDC 4.3) |
+| Suppression du compte (SKO-40), migration 0010 | `joueur.supprime_a` : le compte est anonymisé au lieu d'être effacé (pseudo « Joueur supprimé », plus de mot de passe ni de session). Le pseudo n'est unique que parmi les comptes actifs. Avant, le DELETE cassait les parties des autres et échouait si le joueur avait été juge |
 | API du lobby (SKO-30), migration 0007 | `participation.vu_a` : heure du dernier appel à `GET /api/rooms/{id}/state`, pour afficher un joueur « connecté » (moins de 60 s, OpenAPI `participants[].connecte`) |
 | 9. SKO-18 | retirés : `transaction_argent`, `lot_enchere`, `mise`, `eliminee_manche_id`, `main_carte.origine`, rôle spectateur. `manche.type` : classique, eliminatoire, eclair. `score.motif` gagne `pire_carte` (-1) |
 
@@ -99,7 +101,7 @@ Ces règles dépendent de plusieurs lignes ou de l'heure, un CHECK ne peut pas l
 - total d'un joueur jamais négatif : pas de ligne `pire_carte` si son total est à 0 ;
 - en manche de départage, seuls les ex æquo posent.
 
-Concurrence : chaque action verrouille la manche (`SELECT … FOR UPDATE`) puis change d'état avec `UPDATE … WHERE id = :id AND version = :version`. Zéro ligne modifiée = l'état a déjà changé.
+Concurrence : chaque action verrouille la **room** (`SELECT … FOR UPDATE`) dans une transaction ; les actions sur une même room passent donc l'une après l'autre. `room.version` n'est pas un verrou optimiste : c'est le compteur de changements lu par l'interrogation courte. Détails et tests : `docs/concurrence.md`.
 
 ## 3e forme normale
 

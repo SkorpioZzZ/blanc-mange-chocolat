@@ -1,15 +1,25 @@
 <!doctype html>
-<html lang="fr">
+<!-- data-theme="light" : seul le thème clair est dessiné. Sans cet attribut, un
+     navigateur réglé en sombre afficherait des menus sombres jamais vérifiés. -->
+<html lang="fr" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- CSP : le navigateur refuse tout script qui ne vient pas de notre serveur. Même si
+       une faille laissait passer du code dans la page, il ne s'exécuterait pas : c'est ce
+       qui protège le jeton gardé dans sessionStorage (voir src/session.js).
+       connect-src : le port 8000 est celui de l'API (à changer avec src/config.js). -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://*:8000; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Blanc Mangé Chocolat</title>
+  <link rel="icon" href="/assets/images/logo-petit.webp" type="image/webp">
+  <link rel="preload" href="/assets/polices/nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/jeu.css">
+  <script type="module" src="/src/main.js"></script>
 </head>
 <body>
-  <!-- Page TEMPORAIRE : le framework JS montera l'application dans #app. -->
-  <main id="app">
-    <h1>Blanc Mangé Chocolat</h1>
-    <p>Le front est servi. L'API répond sur le port 8000.</p>
-  </main>
+  <!-- Le framework JS vide ce bloc puis y affiche l'application. -->
+  <div id="app"><p>Chargement…</p></div>
+  <noscript>Le jeu a besoin de JavaScript pour fonctionner.</noscript>
 </body>
 </html>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Game\Room;
 
 use Framework\Database\Database;
+use Game\Webhook\Evenements;
 
 /**
  * Accès aux tables room et participation (patron Repository). Uniquement du SQL :
@@ -21,8 +22,10 @@ final class RoomRepository
     /** Statuts dans lesquels une room retient ses joueurs (ils ne peuvent pas en rejoindre une autre). */
     private const ACTIVE = "('attente', 'prete', 'en_cours')";
 
-    public function __construct(private readonly Database $db)
-    {
+    public function __construct(
+        private readonly Database $db,
+        private readonly Evenements $evenements,
+    ) {
     }
 
     /**
@@ -160,6 +163,19 @@ final class RoomRepository
         );
     }
 
+    /**
+     * Donne le rôle d'hôte à un autre joueur. Deux requêtes, dans cet ordre : l'index unique
+     * participation_un_hote refuserait deux hôtes, même un instant.
+     */
+    public function setHost(int $roomId, int $joueurId): void
+    {
+        $this->db->execute('UPDATE participation SET est_hote = false WHERE room_id = :room AND est_hote', ['room' => $roomId]);
+        $this->db->execute(
+            'UPDATE participation SET est_hote = true WHERE room_id = :room AND joueur_id = :joueur AND parti_a IS NULL',
+            ['room' => $roomId, 'joueur' => $joueurId],
+        );
+    }
+
     /** Change le statut et augmente la version : les navigateurs verront le changement. */
     public function update(int $roomId, string $statut): void
     {
@@ -172,6 +188,12 @@ final class RoomRepository
              WHERE id = :id",
             ['statut' => $statut, 'final' => in_array($statut, ['terminee', 'abandonnee'], true) ? 'true' : 'false', 'id' => $roomId],
         );
+
+        // Fin de partie (normale ou abandon) : on prévient n8n (webhook « partie.terminee », SKO-37).
+        // Toutes les fins passent par cette méthode, d'où l'appel ici et pas dans chaque contrôleur.
+        if (in_array($statut, ['terminee', 'abandonnee'], true)) {
+            $this->evenements->partieTerminee($roomId);
+        }
     }
 
     /** Augmente la version sans changer le statut : un joueur a posé, voté, une étape a changé… */
