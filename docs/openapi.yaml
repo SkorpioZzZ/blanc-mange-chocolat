@@ -201,7 +201,7 @@ paths:
       summary: Supprimer mon compte (RGPD)
       description: |
         Anonymise le compte (SKO-40) : le pseudo devient « Joueur supprimé », le mot de passe et toutes les sessions
-        sont effacés (connexion impossible), l'ancien pseudo est libéré. Les parties, manches et scores restent,
+        sont effacés (connexion impossible), ses messages de chat aussi, l'ancien pseudo est libéré. Les parties, manches et scores restent,
         pour que l'historique et les classements des autres joueurs restent justes. Refusé tant que le joueur est
         dans une room active : il doit d'abord la quitter.
       responses:

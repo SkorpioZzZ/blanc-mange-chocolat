@@ -21,4 +21,4 @@
 - **À savoir expliquer** : pourquoi un message n'augmente pas `room.version` ; pourquoi l'envoi verrouille la room ; pourquoi le texte est stocké brut et échappé à l'affichage ; pourquoi la limite est par joueur et pas par IP.
 - **Choix faits sans décision d'équipe** : 5 messages par 10 s, 280 caractères (contrat), chat ouvert aussi en salle d'attente et après la partie, messages effacés avec le compte.
 - **Limites** : un message envoyé deux fois (réseau lent) est enregistré deux fois ; pas de signalement de message ; l'effacement à 30 jours se fait à l'envoi suivant, pas à heure fixe (la lecture les ignore déjà).
-- **Dépendance avec la PR 22** (compte anonymisé au lieu d'effacé) : `JoueurRepository::anonymize()` devra aussi faire `DELETE FROM message WHERE auteur_id = :id`. CHAT-10 échoue tant que la ligne manque.
+- **Mise à jour du 30 décembre 2026** : la PR 22 anonymise le compte au lieu de l'effacer. Les messages ne partaient donc plus en cascade, et CHAT-10 l'a détecté pendant la fusion d'essai. `JoueurRepository::anonymize()` les efface maintenant.
