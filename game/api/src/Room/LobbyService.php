@@ -112,8 +112,19 @@ final class LobbyService
             if (!$member['est_hote']) {
                 throw new HttpException(403, 'NOT_HOST', 'Seul l\'hôte peut lancer la partie');
             }
-            if ($room['statut'] !== 'prete') {
-                throw self::wrongPhase('La partie se lance quand au moins ' . self::MIN_PLAYERS . ' joueurs sont prêts');
+            // On recalcule au lieu de lire room.statut : un joueur a pu fermer son onglet depuis.
+            $waiting = in_array($room['statut'], ['attente', 'prete'], true);
+            if (!$waiting || ($room['statut'] !== 'prete' && !$this->isReady($roomId))) {
+                throw self::wrongPhase('La partie se lance quand au moins ' . self::MIN_PLAYERS . ' joueurs connectés sont prêts');
+            }
+
+            // Les absents (aucun signe depuis 60 s) ne bloquent pas le lancement : ils sont
+            // retirés maintenant, la partie se joue avec ceux qui sont là. S'ils reviennent,
+            // /state leur répond 403 NOT_MEMBER et le front les renvoie au salon.
+            foreach ($this->rooms->participants($roomId) as $p) {
+                if (!$p['connecte']) {
+                    $this->rooms->leave($roomId, (int) $p['joueur_id']);
+                }
             }
 
             // en_cours, cartes, mains et première manche : moteur de partie (SKO-31),
@@ -164,6 +175,23 @@ final class LobbyService
         return $room;
     }
 
+    /**
+     * Appelé par chaque interrogation de GET /state en salle d'attente : la présence des
+     * joueurs change avec le temps, sans aucune action. Si un joueur est devenu absent
+     * (ou revenu), le statut ou l'hôte peuvent changer : on le recalcule ici.
+     * La version n'augmente QUE si quelque chose a changé, sinon la réponse minimale
+     * { changed: false } ne servirait plus jamais.
+     */
+    public function refreshPresence(int $roomId): void
+    {
+        $this->db->transaction(function () use ($roomId): void {
+            $room = $this->rooms->lock($roomId);
+            if ($room !== null && in_array($room['statut'], ['attente', 'prete'], true)) {
+                $this->refreshWaitingStatus($room, onlyIfChanged: true);
+            }
+        });
+    }
+
     /** Ajoute le joueur à une room déjà verrouillée, après les vérifications communes. */
     private function enter(array $room, int $joueurId): int
     {
@@ -193,15 +221,46 @@ final class LobbyService
         return $roomId;
     }
 
-    /** attente ⇄ prete selon le nombre de joueurs et leur état « prêt ». Augmente toujours la version. */
-    private function refreshWaitingStatus(array $room): void
+    /**
+     * attente ⇄ prete, et hôte, selon les joueurs CONNECTÉS (signe de vie depuis moins de 60 s,
+     * RoomRepository::PRESENCE_SECONDS). Un onglet fermé ne bloque donc plus la salle :
+     * - un absent pas prêt n'empêche pas les autres d'être « tous prêts » ;
+     * - un hôte absent passe la main au joueur connecté arrivé le plus tôt.
+     * Augmente la version, sauf avec $onlyIfChanged quand rien n'a changé.
+     */
+    private function refreshWaitingStatus(array $room, bool $onlyIfChanged = false): void
     {
-        $players = $this->rooms->participants((int) $room['id']);
-        // « Tout le monde est prêt » = la liste des joueurs PAS prêts est vide.
-        $allReady = $players !== [] && array_filter($players, static fn ($p) => !$p['est_prete']) === [];
-        $statut = count($players) >= self::MIN_PLAYERS && $allReady ? 'prete' : 'attente';
+        $roomId = (int) $room['id'];
+        $players = $this->rooms->participants($roomId);
+        $connected = array_values(array_filter($players, static fn ($p) => $p['connecte']));
 
-        $this->rooms->update((int) $room['id'], $statut);
+        $hostChanged = false;
+        $host = array_values(array_filter($players, static fn ($p) => $p['est_hote']))[0] ?? null;
+        if ($host !== null && !$host['connecte'] && $connected !== []) {
+            // participants() est trié par ordre d'arrivée : $connected[0] est le plus ancien.
+            $this->rooms->setHost($roomId, (int) $connected[0]['joueur_id']);
+            $hostChanged = true;
+        }
+
+        $statut = self::readyStatus($connected);
+        if (!$onlyIfChanged || $hostChanged || $statut !== $room['statut']) {
+            $this->rooms->update($roomId, $statut);
+        }
+    }
+
+    private function isReady(int $roomId): bool
+    {
+        $connected = array_filter($this->rooms->participants($roomId), static fn ($p) => $p['connecte']);
+
+        return self::readyStatus($connected) === 'prete';
+    }
+
+    /** « prete » si au moins 3 joueurs connectés, tous prêts (= la liste des PAS prêts est vide). */
+    private static function readyStatus(array $connected): string
+    {
+        $allReady = array_filter($connected, static fn ($p) => !$p['est_prete']) === [];
+
+        return count($connected) >= self::MIN_PLAYERS && $allReady ? 'prete' : 'attente';
     }
 
     /** Un joueur ne peut être que dans une room active à la fois. */

@@ -82,7 +82,9 @@ $jouerMancheJuge = static function (Client $c, int $room, array $joueurs, ?calla
 return [
     'PAR-01 lancement : cartes de secours copiées, 7 cartes chacun, manche 1 classique en pose, l\'hôte juge' => function (Client $c) use ($partie, $etat, $main) {
         [$room, $j] = $partie($c);
-        assertSame(80, (int) $c->db->fetchOne("SELECT count(*) AS n FROM carte WHERE room_id = :r AND couleur = 'noire'", ['r' => $room])['n']);
+        // Comparé au paquet, pas à un nombre écrit en dur : ajouter une carte ne doit pas casser ce test.
+        $noires = (int) $c->db->fetchOne("SELECT count(*) AS n FROM carte_secours WHERE couleur = 'noire' AND contenu = 'classique'")['n'];
+        assertSame($noires, (int) $c->db->fetchOne("SELECT count(*) AS n FROM carte WHERE room_id = :r AND couleur = 'noire'", ['r' => $room])['n']);
 
         $s = $etat($c, $room, $j[1]);
         $round = $s['round'];

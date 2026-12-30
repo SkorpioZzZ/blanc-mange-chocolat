@@ -33,7 +33,7 @@ for i in 1 2 3; do
     JETONS="$JETONS $jeton"
 done
 
-# Les cartes arrivent avec le moteur de partie (SKO-31) : ici on en ajoute une à la main.
+# Une carte ajoutée à la main : pas besoin de jouer une partie, et aucune vraie carte du jeu n'est retirée.
 CARTE=$(echo "INSERT INTO carte (room_id, couleur, texte) VALUES ($ROOM, 'blanche', 'Une carte de démonstration') RETURNING id" | sql)
 
 n=0

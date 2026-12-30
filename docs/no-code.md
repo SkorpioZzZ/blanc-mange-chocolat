@@ -2,7 +2,7 @@
 
 - **Date** : 28 décembre 2026
 - **Sujet** : livrable B7. Contrat technique : `docs/contrat-webhooks.md` (SKO-36), code de l'API : SKO-37.
-- **Plateforme** : n8n 2.49.9 auto-hébergé, recommandation de l'équipe. La grille de sélection et l'ADR sont dans SKO-12 : si le choix change, ce document change aussi.
+- **Plateforme** : n8n 2.49.9 auto-hébergé. Le choix et ses raisons sont dans l'ADR-0006 (SKO-12).
 - **Fichiers** : `no-code/n8n/workflows/` (export des 4 scénarios, sans aucun secret).
 
 ## 1. Lancer
@@ -35,6 +35,8 @@ Pour versionner une modification : menu « … » du workflow, *Download*, puis 
 |---|---|---|---|---|
 | **1. Carte signalée** | Webhook `carte.signalee` | 3 signalements ouverts ou plus | Masquer la carte par l'API, puis e-mail au modérateur | Une carte choquante disparaît en quelques secondes, même si personne n'est devant l'écran |
 | **2. Récapitulatif** | Chaque lundi à 9 h | Au moins un événement en 7 jours | E-mail à l'équipe : parties, manches, durée moyenne, nouveaux joueurs | Plus de requêtes SQL à la main |
+
+Une carte masquée l'est aussi dans les autres parties en cours et dans les suivantes (table `carte_retiree`, SKO-37).
 
 Si le masquage échoue (API arrêtée, erreur), le modérateur reçoit un e-mail « À traiter » : un échec n'est jamais silencieux.
 
@@ -88,7 +90,7 @@ Les chiffres viennent des webhooks `partie.terminee` et `joueur.inscrit`, rangé
 
 ## 6. Scénarios de recette
 
-Résultats obtenus le 28 décembre 2026 par Claude, avec n8n 2.49.9, PostgreSQL 18 et l'API sous PHP 8.3 lancée hors Docker. **À rejouer par un membre du groupe** avant de les verser au rapport qualité.
+Résultats obtenus le 28 décembre 2026 par Claude, avec n8n 2.49.9, PostgreSQL 18 et l'API sous PHP 8.3 lancée hors Docker. NC-01 à NC-06 rejoués le 30 décembre après la fusion de `main` (NC-02 en masquant, NC-05 sans l'API arrêtée, NC-06 avec une vraie partie jouée, sans rejouer la semaine vide) : mêmes résultats. **À rejouer par un membre du groupe** avant de les verser au rapport qualité.
 
 | ID | Préconditions et étapes | Attendu | Obtenu |
 |---|---|---|---|

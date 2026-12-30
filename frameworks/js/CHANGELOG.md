@@ -14,4 +14,7 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versions [Sem
 - `announce()` (région ARIA live) et `focusElement()`.
 - Protections XSS : pas d'`innerHTML`, URL `javascript:` refusées, écouteurs en chaîne refusés.
 - Routeur : une redirection de garde conserve ses paramètres d'URL (`/connexion?suite=…`), et la route courante expose `url`.
-- 44 tests (lanceur intégré de Node, faux DOM sans dépendance), dont un test de généricité.
+- 45 tests (lanceur intégré de Node, faux DOM sans dépendance), dont un test de généricité.
+
+### Corrigé
+- `createPoller().refresh()` annule la requête déjà programmée. Avant, chaque appel ajoutait une boucle d'interrogation, jusqu'à dépasser la limite de requêtes du serveur (429).
