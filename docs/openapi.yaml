@@ -1287,7 +1287,7 @@ components:
               hote: { type: boolean }
               pret: { type: boolean }
               rejointAt: { type: string, format: date-time }
-              partiAt: { type: [string, 'null'], format: date-time }
+              partiAt: { type: string, nullable: true, format: date-time }
               vuAt: { type: string, format: date-time, description: Dernière interrogation de la room }
         history:
           type: array
@@ -1353,20 +1353,20 @@ components:
           items:
             type: object
             properties:
-              carteId: { type: [integer, 'null'] }
-              carte: { type: [string, 'null'], description: Texte de la carte signalée }
-              reponseId: { type: [integer, 'null'] }
+              carteId: { type: integer, nullable: true }
+              carte: { type: string, nullable: true, description: Texte de la carte signalée }
+              reponseId: { type: integer, nullable: true }
               motif: { type: string }
               statut: { type: string, enum: [ouvert, traite, rejete] }
               creeAt: { type: string, format: date-time }
-              traiteAt: { type: [string, 'null'], format: date-time }
+              traiteAt: { type: string, nullable: true, format: date-time }
         actionsRefusees:
           type: array
           description: Journal des actions refusées par le serveur
           items:
             type: object
             properties:
-              roomId: { type: [integer, 'null'] }
+              roomId: { type: integer, nullable: true }
               action: { type: string }
               motif: { type: string }
               ipAnonymisee: { type: string }
