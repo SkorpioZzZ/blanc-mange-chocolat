@@ -93,7 +93,7 @@ final class RoomRepository
         )['id'];
     }
 
-    /** Revanche de cette partie, ou null. Une revanche abandonnée ne compte pas (voir migration 0015). */
+    /** Revanche de cette partie, ou null. Une revanche abandonnée ne compte pas (voir migration 0016). */
     public function rematchOf(int $roomId): ?int
     {
         $row = $this->db->fetchOne(

@@ -76,7 +76,7 @@ Autres choix faits en écrivant le SQL :
 
 - **`room.vainqueur_id` supprimé.** Le vainqueur se déduit des scores (vue `classement`, rang 1). Le stocker créerait une donnée qui peut contredire les scores. La vue gère aussi la victoire partagée après deux départages annulés : plusieurs participants au rang 1.
 - **`room.terminee_a` ajouté** : renseignée si et seulement si la partie est terminée ou abandonnée (CHECK). Utile pour l'historique.
-- **`room.revanche_de` ajouté** (SKO-43, migration 0015) : la revanche est une nouvelle room qui pointe vers la partie terminée. Remettre l'ancienne à zéro aurait effacé ses scores de l'historique.
+- **`room.revanche_de` ajouté** (SKO-43, migration 0016) : la revanche est une nouvelle room qui pointe vers la partie terminée. Remettre l'ancienne à zéro aurait effacé ses scores de l'historique.
 - **`participation.est_prete` ajouté** : la machine à états passe en `prete` quand tous les joueurs sont prêts, il faut donc le stocker par joueur.
 - **`session.jeton_hash` est la clé primaire** : il est déjà unique et de taille fixe, un `id` en plus ne servirait à rien.
 - **Code de room en clair** : l'hôte doit pouvoir repartager le lien d'invitation (question ouverte dans CLAUDE.md 7.1). Ce n'est pas un mot de passe, et une room privée n'est simplement pas listée dans le salon.

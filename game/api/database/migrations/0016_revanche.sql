@@ -1,5 +1,5 @@
--- 0015 : revanche (SKO-43)
--- (0012, 0013 et 0014 sont pris par le chat, l'avatar et l'historique, dans d'autres PR.
+-- 0016 : revanche (SKO-43)
+-- (0012 à 0015 sont pris par le chat, l'avatar, l'historique et les index, dans d'autres PR.
 -- Aucune dépendance entre elles.)
 
 -- Room terminée dont celle-ci est la revanche. NULL pour une partie créée normalement.
