@@ -38,13 +38,19 @@ final class ClassementRepository
      */
     public function parties(int $joueurId, int $limite, int $decalage): array
     {
+        // On choisit d'abord les 20 parties de la page, puis on lit le nom et le mode de ces 20-là
+        // seulement. Mesures avant / après : docs/mesures-sql.md.
         return $this->db->fetchAll(
-            "SELECT r.id AS room_id, r.nom, r.mode,
+            "WITH page AS (
+                 SELECT room_id, terminee_a FROM participation_jouee
+                 WHERE joueur_id = :joueur
+                 ORDER BY terminee_a DESC, room_id DESC
+                 LIMIT :limite OFFSET :decalage
+             )
+             SELECT r.id AS room_id, r.nom, r.mode,
                     to_char(r.terminee_a AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS terminee_le
-             FROM participation_jouee pj JOIN room r ON r.id = pj.room_id
-             WHERE pj.joueur_id = :joueur
-             ORDER BY r.terminee_a DESC, r.id DESC
-             LIMIT :limite OFFSET :decalage",
+             FROM page JOIN room r ON r.id = page.room_id
+             ORDER BY r.terminee_a DESC, r.id DESC",
             ['joueur' => $joueurId, 'limite' => $limite, 'decalage' => $decalage],
         );
     }
@@ -107,25 +113,36 @@ final class ClassementRepository
      */
     public function general(int $limite, int $decalage): array
     {
-        // 1. bilan : une ligne par joueur. FILTER ne compte que les parties finies au rang 1
+        // 1. total : points de chaque participation.
+        // 2. resultat : rang de chaque joueur dans chaque partie terminée.
+        // 3. bilan : une ligne par joueur. FILTER ne compte que les parties finies au rang 1
         //    (victoires partagées comprises, comme dans le profil).
-        // 2. RANK() donne les rangs, sur tous les joueurs ; LIMIT ne coupe la page qu'ensuite.
+        // 4. RANK() donne les rangs, sur tous les joueurs ; LIMIT ne coupe la page qu'ensuite.
+        //
+        // La condition sur parti_a est celle de la vue participation_jouee (migration 0014), à garder
+        // identique. Elle est recopiée car la vue, très bien pour UN joueur, est lente quand on lit
+        // TOUTES les parties : environ 3 fois plus long avec 21 000 parties (docs/mesures-sql.md).
         return $this->db->fetchAll(
-            'WITH bilan AS (
-                 SELECT pj.joueur_id,
-                        count(*) FILTER (WHERE c.rang = 1) AS victoires,
-                        count(*) AS parties,
-                        sum(c.total) AS points
-                 FROM participation_jouee pj
-                 JOIN classement c ON c.participation_id = pj.participation_id
-                 GROUP BY pj.joueur_id
+            "WITH total AS (
+                 SELECT participation_id, sum(points) AS points FROM score GROUP BY participation_id
+             ), resultat AS (
+                 SELECT p.joueur_id, COALESCE(t.points, 0) AS points,
+                        RANK() OVER (PARTITION BY p.room_id ORDER BY COALESCE(t.points, 0) DESC) AS rang
+                 FROM participation p
+                 JOIN room r ON r.id = p.room_id AND r.statut = 'terminee'
+                 LEFT JOIN manche m ON m.room_id = p.room_id AND m.numero = 1
+                 LEFT JOIN total t ON t.participation_id = p.id
+                 WHERE p.parti_a IS NULL OR p.parti_a > m.cree_a
+             ), bilan AS (
+                 SELECT joueur_id, count(*) FILTER (WHERE rang = 1) AS victoires, count(*) AS parties, sum(points) AS points
+                 FROM resultat GROUP BY joueur_id
              )
              SELECT RANK() OVER (ORDER BY b.victoires DESC, b.points DESC) AS rang,
                     b.joueur_id, j.pseudo, b.victoires, b.parties, b.points
              FROM bilan b JOIN joueur j ON j.id = b.joueur_id
              WHERE j.supprime_a IS NULL
              ORDER BY rang, lower(j.pseudo), j.id
-             LIMIT :limite OFFSET :decalage',
+             LIMIT :limite OFFSET :decalage",
             ['limite' => $limite, 'decalage' => $decalage],
         );
     }
