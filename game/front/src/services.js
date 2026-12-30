@@ -62,4 +62,9 @@ export const api = {
   changerPret: (id, pret) => appeler('PUT', `/rooms/${id}/ready`, { body: { pret } }),
   lancer: (id) => appeler('POST', `/rooms/${id}/start`),
   quitter: (id) => appeler('POST', `/rooms/${id}/leave`),
+
+  // Partie (SKO-33)
+  main: (id) => appeler('GET', `/rooms/${id}/hand`),
+  poser: (id, mancheId, cartes) => appeler('POST', `/rooms/${id}/rounds/${mancheId}/answers`, { body: { cartes } }),
+  voter: (id, mancheId, propositionId) => appeler('POST', `/rooms/${id}/rounds/${mancheId}/votes`, { body: { propositionId } }),
 };

@@ -1,0 +1,145 @@
+// Écran de jeu (SKO-33) : carte noire, main de cartes blanches, chrono.
+@use 'charte' as *;
+
+.j-chrono { font-variant-numeric: tabular-nums; } // les chiffres ne bougent pas en changeant
+
+.j-carte {
+  display: flex;
+  flex-direction: column;
+  gap: space(2);
+  min-height: 9rem;
+  padding: space(4);
+  border-radius: 1rem;
+  font-weight: 700;
+  text-align: start;
+
+  &--noire {
+    max-width: 22rem;
+    background: #2b0f07;
+    color: #fff6ea;
+  }
+
+  &--blanche {
+    width: 100%;
+    background: #fff6ea;
+    color: #2b0f07;
+    border: 3px solid color('border-strong');
+    cursor: pointer;
+  }
+
+  &--choisie {
+    border-color: #f5a623;
+    box-shadow: 0 0 0 3px #f5a623;
+    transform: translateY(-4px);
+  }
+
+  &:focus-visible { outline: 3px solid color('focus'); outline-offset: 3px; }
+
+  &__rang { min-height: 1.5rem; color: #8a4b00; }
+}
+
+.j-main {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: space(3);
+  padding: 0;
+  list-style: none;
+}
+
+// --- Étape 2 : vote, résultat, scores -----------------------------------------
+.j-phase { margin: 0; font-weight: 700; color: color('text-muted'); }
+.j-info { font-weight: 700; }
+
+.j-propositions {
+  display: grid;
+  gap: space(3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.j-proposition {
+  display: flex;
+  flex-direction: column;
+  gap: space(2);
+  width: 100%;
+  padding: space(4);
+  border: 3px solid color('border-strong');
+  border-radius: 1rem;
+  background: #fff6ea;
+  color: #2b0f07;
+  font: inherit;
+  text-align: start;
+
+  strong { color: #8a4b00; }
+
+  &:is(button) { cursor: pointer; }
+  &:focus-visible { outline: 3px solid color('focus'); outline-offset: 3px; }
+
+  &--pire {
+    border-color: #c0392b;
+    box-shadow: 0 0 0 3px #c0392b;
+  }
+
+  &--choisie, &--gagnante {
+    border-color: #f5a623;
+    box-shadow: 0 0 0 3px #f5a623;
+  }
+
+  &__phrase { margin: 0; line-height: 1.5; }
+  &__auteur { display: flex; align-items: center; gap: space(1); font-weight: 800; }
+}
+
+.j-points { margin: 0; padding-left: space(4); font-weight: 700; }
+
+.j-scores { display: grid; gap: space(2); margin: 0; padding: 0; list-style: none; }
+
+.j-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: space(2);
+
+  &__nom { flex: 1; font-weight: 800; overflow-wrap: anywhere; }
+  &__points { font-weight: 800; font-variant-numeric: tabular-nums; }
+}
+
+// --- Étape 3 : fin de partie --------------------------------------------------
+.j-fin { max-width: 56rem; margin-inline: auto; text-align: center; }
+
+.j-podium {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: space(4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__place {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: space(2);
+    min-width: 9rem;
+    padding: space(4);
+    border-radius: 1rem;
+    background: #fff6ea;
+    border: 3px solid color('border-strong');
+    font-weight: 800;
+
+    &--or { order: 2; padding-block: space(8); border-color: #f5a623; box-shadow: 0 0 0 3px #f5a623; }
+    &--argent { order: 1; padding-block: space(6); }
+    &--bronze { order: 3; }
+  }
+
+  &__nom { font-size: 1.25rem; overflow-wrap: anywhere; }
+}
+
+.j-fin .j-scores { text-align: start; }
+
+// Type de manche à côté du numéro, et manche annulée.
+.j-type { margin-inline-start: space(2); vertical-align: middle; font-size: 1rem; }
+.j-type--eliminatoire { background: #c0392b; color: #fff; }
+.j-annulee { color: #8a4b00; }
