@@ -3,7 +3,7 @@
 - **Date** : 30 décembre 2026
 - **Sujet** : livrable B7 (grille d'au moins 5 critères, au moins 2 plateformes) et veille (au moins 3 sources)
 - **Décision** : n8n auto-hébergé, tracée dans l'ADR-0006. Ce document la justifie.
-- **Statut** : notes proposées avec l'aide de l'IA, à relire par le groupe
+- **Statut** : notes proposées avec l'aide de l'IA, acceptées par Alexandre le 30 décembre, à relire par Aatish
 
 ## 1. Notre besoin
 
