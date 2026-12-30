@@ -23,7 +23,7 @@ use Game\Webhook\Evenements;
  *   POST   /api/auth/guest      jouer en invité        201 Session
  *   POST   /api/auth/logout     se déconnecter         204
  *   GET    /api/me              mon profil             200 Profile
- *   PATCH  /api/me              changer de pseudo      200 Profile
+ *   PATCH  /api/me              pseudo et/ou avatar    200 Profile
  *   DELETE /api/me              supprimer mon compte   204
  *
  * Le contrôleur reste mince : il valide l'entrée, appelle le framework (Authenticator,
@@ -38,6 +38,12 @@ final class CompteController
      * la base est le dernier filet de sécurité, mais c'est ici qu'on renvoie un message clair (422).
      */
     private const PSEUDO = 'required|string|between:3,20|regex:/^[A-Za-z0-9_-]+$/';
+
+    /**
+     * Les avatars sont numérotés de 0 à ce nombre : une image par numéro dans
+     * game/front/assets/avatars/. Pour en ajouter une : déposer 6.webp et passer cette valeur à 6.
+     */
+    private const DERNIER_AVATAR = 5;
 
     // Le conteneur (Container) lit ce constructeur et fournit tout seul chaque objet demandé :
     // c'est l'« autowiring ». Le contrôleur ne fait jamais « new » lui-même.
@@ -118,10 +124,22 @@ final class CompteController
     public function update(Request $request): Response
     {
         $id = self::userId($request);
-        $data = $this->validator->validate(self::body($request), ['pseudo' => self::PSEUDO]);
+        $body = self::body($request);
+
+        // PATCH = modification partielle : on ne vérifie que les champs envoyés. L'écran de choix
+        // de l'avatar n'a donc pas besoin de renvoyer le pseudo, et inversement.
+        // Un champ envoyé vide ou null reste une erreur : « required » s'applique dès qu'il est là.
+        $rules = array_intersect_key([
+            'pseudo' => self::PSEUDO,
+            'avatar' => 'required|integer|between:0,' . self::DERNIER_AVATAR,
+        ], $body);
+        if ($rules === []) {
+            throw new HttpException(422, 'VALIDATION_FAILED', 'Indiquez un pseudo ou un avatar à modifier');
+        }
+        $data = $this->validator->validate($body, $rules);
 
         try {
-            $this->joueurs->rename($id, $data['pseudo']);
+            $this->joueurs->updateProfile($id, $data['pseudo'] ?? null, $data['avatar'] ?? null);
         } catch (IdentifierTakenException) {
             throw self::pseudoTaken();
         }

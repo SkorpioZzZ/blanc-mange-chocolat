@@ -32,7 +32,7 @@ final class MessageRepository
      * Messages de la room, du plus ancien au plus récent.
      * Avec $after : les suivants de ce numéro. Sans $after (ouverture du chat) : les derniers.
      *
-     * @return list<array{id: int, auteur_id: int, pseudo: string, texte: string, cree_a: string}>
+     * @return list<array{id: int, auteur_id: int, pseudo: string, avatar: int, texte: string, cree_a: string}>
      */
     public function ofRoom(int $roomId, ?int $after = null): array
     {
@@ -40,7 +40,7 @@ final class MessageRepository
         // $ordre vaut l'un de ces deux mots écrits ici, jamais une donnée du client : pas d'injection.
         $ordre = $after === null ? 'DESC' : 'ASC';
         $rows = $this->db->fetchAll(
-            "SELECT m.id, m.auteur_id, j.pseudo, m.texte, m.cree_a
+            "SELECT m.id, m.auteur_id, j.pseudo, j.avatar, m.texte, m.cree_a
              FROM message m JOIN joueur j ON j.id = m.auteur_id
              WHERE m.room_id = :room AND m.id > :after
                AND m.cree_a > now() - make_interval(days => :jours)

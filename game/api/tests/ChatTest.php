@@ -25,7 +25,8 @@ return [
         $r = $ecrire($c, $id, $axel, 'Salut !');
         assertSame(201, $r['status']);
         assertSame(['id', 'auteur', 'texte', 'creeAt'], array_keys($r['body']));
-        assertSame(['id' => $axelId, 'pseudo' => 'Axel'], $r['body']['auteur']);
+        $avatar = $c->send('GET', '/api/me', token: $axel)['body']['avatar'];
+        assertSame(['id' => $axelId, 'pseudo' => 'Axel', 'avatar' => $avatar], $r['body']['auteur']);
         assertSame(1, preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/', $r['body']['creeAt']), $r['body']['creeAt']);
         $ecrire($c, $id, $alex, 'Ça va ?');
 

@@ -69,7 +69,6 @@ paths:
               properties:
                 pseudo: { $ref: '#/components/schemas/Pseudo' }
                 password: { type: string, minLength: 8, maxLength: 72, format: password }
-                avatar: { $ref: '#/components/schemas/Avatar' }
       responses:
         '201':
           description: Compte créé, session ouverte
@@ -133,7 +132,6 @@ paths:
               required: [pseudo]
               properties:
                 pseudo: { $ref: '#/components/schemas/Pseudo' }
-                avatar: { $ref: '#/components/schemas/Avatar' }
       responses:
         '201':
           description: Session invité ouverte
@@ -170,6 +168,7 @@ paths:
     patch:
       tags: [Profil]
       summary: Modifier mon pseudo ou mon avatar
+      description: Seuls les champs envoyés changent. Au moins un des deux est obligatoire (sinon 422).
       requestBody:
         required: true
         content:
@@ -996,9 +995,13 @@ components:
       example: Aatish
 
     Avatar:
-      type: string
-      description: Identifiant d'un avatar de la liste proposée (Should, après le tronc commun ; pas encore de colonne dans le schéma)
-      example: bonbon-rose
+      type: integer
+      minimum: 0
+      maximum: 5
+      description: |
+        Numéro de l'image dans le front (`/assets/avatars/<numéro>.webp`). Attribué au hasard à la création du joueur,
+        puis choisi avec `PATCH /api/me`.
+      example: 3
 
     GameMode:
       type: string

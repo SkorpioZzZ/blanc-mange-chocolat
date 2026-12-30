@@ -37,6 +37,8 @@ SELECT pg_temp.doit_echouer('pseudo déjà pris (casse différente)',
   $q$INSERT INTO joueur (pseudo) VALUES ('DEMO_01')$q$);
 SELECT pg_temp.doit_echouer('pseudo avec espace',
   $q$INSERT INTO joueur (pseudo) VALUES ('a b')$q$);
+SELECT pg_temp.doit_echouer('avatar négatif',
+  $q$INSERT INTO joueur (pseudo, avatar) VALUES ('test_z', -1)$q$);
 SELECT pg_temp.doit_echouer('room à 9 joueurs',
   $q$INSERT INTO room (code, nom, max_joueurs) VALUES ('TEST01', 'Test', 9)$q$);
 SELECT pg_temp.doit_echouer('critère de fin inconnu',

@@ -62,7 +62,7 @@ final class ChatController
     {
         return [
             'id' => (int) $m['id'],
-            'auteur' => ['id' => (int) $m['auteur_id'], 'pseudo' => $m['pseudo']],
+            'auteur' => ['id' => (int) $m['auteur_id'], 'pseudo' => $m['pseudo'], 'avatar' => (int) $m['avatar']],
             'texte' => $m['texte'],
             'creeAt' => MoteurPartie::iso($m['cree_a']),
         ];

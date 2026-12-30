@@ -31,6 +31,7 @@ débit, signalements).
 | Donnée | Table, colonne | Finalité | Base légale | Durée de conservation | Qui y accède | Mesures |
 |---|---|---|---|---|---|---|
 | Pseudonyme | `joueur.pseudo` | Identifier le joueur dans le jeu, le classement, le salon | Contrat | Jusqu'à la suppression du compte ; **12 mois d'inactivité** (règle du CDC) | Tous les joueurs (public dans les rooms et le classement) ; API | Format contrôlé (CHECK + validateur) ; unicité sans la casse |
+| Avatar | `joueur.avatar` (numéro d'une image dessinée, jamais une photo) | Reconnaître le joueur dans la partie | Contrat | Comme le pseudo ; choix effacé à la suppression du compte | Membres de la room ; API | Numéro contrôlé (CPT-25), aucun envoi d'image |
 | Type de compte | `joueur.type_compte` | Distinguer invité et compte | Contrat | Comme le pseudo | API | — |
 | Empreinte du mot de passe | `joueur.mot_de_passe_hash` | Authentifier le joueur | Contrat | Comme le pseudo | API uniquement, **jamais renvoyée** | `password_hash()` PHP = **bcrypt** (sel aléatoire, lent par conception) ; test CPT-02 ; jamais dans une réponse (CPT-01) |
 | Date d'inscription | `joueur.cree_a` | Statistiques, support | Contrat | Comme le pseudo | API | — |
@@ -76,7 +77,7 @@ identifiant ou son pseudo, jamais plus.
 | Droit | Comment | État |
 |---|---|---|
 | Accès et portabilité (articles 15 et 20) | `GET /api/me` (profil et statistiques) ; `GET /api/me/export` : toutes ses données en JSON | `/me` codé ; **`/me/export` prévu dans l'OpenAPI mais pas codé** (écart E3) |
-| Rectification (article 16) | `PATCH /api/me` : changer de pseudo | Codé (CPT-17) |
+| Rectification (article 16) | `PATCH /api/me` : changer de pseudo ou d'avatar | Codé (CPT-17, CPT-24) |
 | Effacement (article 17) | `DELETE /api/me` : supprime le compte et ses sessions (le jeton devient invalide) ; refusé avec `409 IN_GAME` pendant une partie, pour ne pas casser celle des autres | Codé (CPT-18, CPT-19, LOB-18), mais **échoue pour un joueur qui a déjà été juge** (écart E2) |
 | Information (articles 12 à 14) | Page de confidentialité claire, avertissement d'âge | **Pas encore écrite** (écart E4) |
 
