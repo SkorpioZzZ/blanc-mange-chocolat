@@ -40,7 +40,7 @@ erDiagram
 
 Clé primaire en **gras**, clés étrangères précédées de `#`.
 
-- joueur (**id**, type_compte, pseudo, mot_de_passe_hash, cree_a, supprime_a)
+- joueur (**id**, type_compte, pseudo, avatar, mot_de_passe_hash, cree_a, supprime_a)
 - session (**jeton_hash**, #joueur_id, expire_a, cree_a)
 - room (**id**, code, nom, visibilite, mode, contenu, fin_type, fin_valeur, statut, max_joueurs, version, cree_a, terminee_a, sous_effectif_depuis)
 - participation (**id**, #room_id, #joueur_id, est_hote, est_prete, rejoint_a, parti_a, echeance_reconnexion_a, vu_a)
@@ -117,6 +117,7 @@ docker compose run --rm migrate seed          # cartes de secours + 60 joueurs e
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X -q -o /dev/null -v ON_ERROR_STOP=1' \
   < game/api/database/tests/contraintes.sql   # 22 écritures interdites, toutes refusées
 ```
+| Avatar (SKO-41), migration 0013 | `joueur.avatar` : numéro d'une image du front (0 à 5), au hasard par défaut. Aucune image n'est stockée en base |
 
 Une nouvelle migration = un nouveau fichier `NNNN_description.sql`. Ne jamais modifier une migration déjà fusionnée : elle a peut-être déjà été appliquée ailleurs. La commande CLI du framework PHP remplacera le script `docker/db/migrate.sh` en relisant les mêmes fichiers et la même table `schema_migrations`.
 
@@ -124,6 +125,5 @@ Une nouvelle migration = un nouveau fichier `NNNN_description.sql`. Ne jamais mo
 
 - **Bonus de rapidité en manche de départage** : la machine à états dit qu'« une manche de départage suffit », mais c'est faux si le bonus s'applique (le gagnant +1 et le plus rapide +1 peuvent rester à égalité). Le seed ne donne pas de bonus en départage. À reporter dans `docs/machine-etats.md`.
 - **Ordre des types de manches** : qui choisit le type de chaque manche (hasard, rotation, hôte) n'est pas décidé. Le seed tire au hasard.
-- **Avatar** (Should) : prévu dans l'OpenAPI, pas encore de colonne.
 - **Chat de partie** (Should) : pas de table `message` pour l'instant.
 - **Délai sous 3 joueurs** (60 ou 120 s, SKO-25) : pas stocké, c'est une constante du serveur.

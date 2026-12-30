@@ -254,10 +254,10 @@ En tant que **joueur**, je veux **voir mes statistiques et contrôler mes donné
 
 - Je vois mes parties, victoires, points et manches gagnées, et je peux changer de pseudo. *Fait côté API.*
 - Je peux supprimer mon compte, sauf pendant une partie (409 `IN_GAME`). Mes anciennes parties restent, au nom de « Joueur supprimé ». *Correction en relecture (PR 22).*
-- Je choisis mon avatar dans une liste. *À faire : l'avatar est attribué d'office.*
+- Je choisis mon avatar dans une liste. *Fait côté API (`PATCH /api/me`), écran à faire.*
 - Je peux télécharger mes données. *À faire (`GET /api/me/export`).*
 
-Tests : CPT-15 à CPT-19.
+Tests : CPT-15 à CPT-19, CPT-24 à CPT-27.
 
 ### US26 : jouer avec des cartes nouvelles, sans doublon (Must)
 
@@ -375,6 +375,6 @@ Tests : NC-06. NC-07 (envoi réel un lundi) n'est pas encore fait.
 ## Points à trancher
 
 1. **US17 : une carte masquée revient à la partie suivante.** Chaque partie reçoit une copie du paquet (`carte_secours` copiée dans `carte`). Masquer change seulement la copie de cette partie. Il faudrait aussi désactiver la carte dans le paquet. Pour la même raison, les 3 signalements doivent venir de la même partie.
-2. **US23, US24, US15 et l'avatar (US25) sont demandés par le sujet (B4) mais pas codés.** Le CDC les classe en Should. À placer dans le planning avant le 19 janvier.
+2. **US23, US24 et US15 sont demandés par le sujet (B4) mais pas codés** (l'avatar d'US25 est fait côté API). Le CDC les classe en Should. À placer dans le planning avant le 19 janvier.
 3. **US07 : le CDC (2.5) prévoit de remplacer un juge déconnecté.** Dans le code, la manche attend la fin des 45 s, puis elle est annulée. Garder ce choix ou le corriger.
 4. **Les priorités de US09, US14 et US15 ont changé.** À valider par Alexandre et Aatish.

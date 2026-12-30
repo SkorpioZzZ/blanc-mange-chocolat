@@ -134,7 +134,7 @@ final class PartieVue
 
         return array_map(static fn ($c) => [
             'rang' => (int) $c['rang'],
-            'joueur' => ['id' => (int) $c['joueur_id'], 'pseudo' => $c['pseudo']],
+            'joueur' => ['id' => (int) $c['joueur_id'], 'pseudo' => $c['pseudo'], 'avatar' => (int) $c['avatar']],
             'score' => (int) $c['total'],
         ], $this->parties->classement((int) $room['id']));
     }

@@ -33,7 +33,9 @@ return [
         assertSame(201, $r['status']);
         assertSame(1, preg_match('/^[0-9a-f]{64}$/', $r['body']['token']), 'jeton de 64 caractères hexadécimaux');
         assertSame(1, preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $r['body']['expiresAt']), 'date ISO 8601 UTC');
-        assertSame(['id' => 1, 'pseudo' => 'Alex_91', 'invite' => false], $r['body']['joueur']);
+        $avatar = $r['body']['joueur']['avatar']; // tiré au hasard : on vérifie seulement qu'il est dans la liste
+        assertSame(true, is_int($avatar) && $avatar >= 0 && $avatar <= 5, 'avatar par défaut de 0 à 5');
+        assertSame(['id' => 1, 'pseudo' => 'Alex_91', 'avatar' => $avatar, 'invite' => false], $r['body']['joueur']);
         assertSame(false, str_contains(json_encode($r['body']), 'motdepasse'), 'le mot de passe ne revient jamais');
     },
 
@@ -184,11 +186,13 @@ return [
     'CPT-15 profil : GET /api/me renvoie le joueur et ses statistiques' => function (Client $c) {
         [$token, $id] = $c->register('Alex');
 
+        $c->db->execute('UPDATE joueur SET avatar = 2');
         $r = $c->send('GET', '/api/me', token: $token);
         assertSame(200, $r['status']);
         assertSame([
             'id' => $id,
             'pseudo' => 'Alex',
+            'avatar' => 2,
             'invite' => false,
             'stats' => ['parties' => 0, 'victoires' => 0, 'points' => 0, 'manchesGagnees' => 0],
         ], $r['body']);
@@ -234,6 +238,59 @@ return [
 
         $r = $c->send('POST', '/api/auth/login', ['pseudo' => 'Alexandre', 'password' => 'motdepasse-solide']);
         assertSame(200, $r['status'], 'connexion avec le nouveau pseudo');
+    },
+
+    'CPT-24 avatar : PATCH /api/me change l\'avatar seul, le pseudo seul, ou les deux' => function (Client $c) {
+        $r = $c->send('POST', '/api/auth/guest', ['pseudo' => 'Visiteur']); // un invité choisit aussi son avatar
+        $token = $r['body']['token'];
+        $profil = static fn (array $r) => [$r['status'], $r['body']['pseudo'] ?? null, $r['body']['avatar'] ?? null];
+
+        assertSame([200, 'Visiteur', 5], $profil($c->send('PATCH', '/api/me', ['avatar' => 5], $token)), 'le pseudo ne bouge pas');
+        assertSame([200, 'Visiteur', 0], $profil($c->send('PATCH', '/api/me', ['avatar' => 0], $token)), '0 est un vrai choix, pas « vide »');
+        assertSame([200, 'Alex', 0], $profil($c->send('PATCH', '/api/me', ['pseudo' => 'Alex'], $token)), 'l\'avatar ne bouge pas');
+        assertSame([200, 'Axel', 3], $profil($c->send('PATCH', '/api/me', ['pseudo' => 'Axel', 'avatar' => 3], $token)));
+        assertSame([200, 'Axel', 3], $profil($c->send('GET', '/api/me', token: $token)), 'bien enregistré');
+    },
+
+    'CPT-25 avatar : hors liste, texte, vide ou null → 422, rien n\'est modifié' => function (Client $c) {
+        [$token] = $c->register('Alex');
+        $c->register('Axel');
+        $c->send('PATCH', '/api/me', ['avatar' => 1], $token);
+
+        foreach ([6, -1, 2.5, '2', '', null, true, [2]] as $invalide) {
+            $r = $c->send('PATCH', '/api/me', ['avatar' => $invalide], $token);
+            assertSame(422, $r['status'], 'avatar ' . json_encode($invalide));
+            assertSame(['avatar'], array_keys($r['body']['details']['fields']));
+        }
+        assertSame(422, $c->send('PATCH', '/api/me', ['pseudo' => '', 'avatar' => 2], $token)['status'], 'pseudo vide refusé');
+        assertSame(409, $c->send('PATCH', '/api/me', ['pseudo' => 'Axel', 'avatar' => 2], $token)['status'], 'pseudo pris');
+        assertSame(1, $c->send('GET', '/api/me', token: $token)['body']['avatar'], 'tout ou rien : avatar inchangé');
+    },
+
+    'CPT-26 avatar : les autres joueurs le voient dans la room et au classement final' => function (Client $c) {
+        [$alex] = $c->register('Alex');
+        [$axel, $axelId] = $c->register('Axel');
+        $c->send('PATCH', '/api/me', ['avatar' => 4], $axel);
+        $room = $c->createRoom($alex);
+        $c->send('POST', "/api/rooms/{$room['id']}/join", token: $axel);
+        $attendu = ['id' => $axelId, 'pseudo' => 'Axel', 'avatar' => 4];
+
+        $etat = $c->send('GET', "/api/rooms/{$room['id']}/state", token: $alex)['body'];
+        assertSame($attendu, $etat['room']['participants'][1]['joueur']);
+
+        // On termine la partie directement en base : seul l'affichage du classement est testé ici.
+        $c->db->execute("UPDATE room SET statut = 'terminee', terminee_a = now(), version = version + 1");
+        $etat = $c->send('GET', "/api/rooms/{$room['id']}/state", token: $alex)['body'];
+        $joueurs = array_column($etat['classementFinal'], 'joueur');
+        assertSame(true, in_array($attendu, $joueurs, true), 'avatar au classement : ' . json_encode($joueurs));
+    },
+
+    'CPT-27 avatar : le choix est effacé quand le compte est supprimé' => function (Client $c) {
+        [$token] = $c->register('Alex');
+        // 40 n'est pas un avatar possible : s'il disparaît, c'est que la valeur a bien été remplacée.
+        $c->db->execute('UPDATE joueur SET avatar = 40');
+        assertSame(204, $c->send('DELETE', '/api/me', token: $token)['status']);
+        assertSame(true, (int) $c->db->fetchOne('SELECT avatar FROM joueur')['avatar'] <= 5);
     },
 
     'CPT-18 suppression : DELETE /api/me anonymise le compte, ferme ses sessions et libère le pseudo' => function (Client $c) {

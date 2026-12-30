@@ -20,7 +20,8 @@ return [
         assertSame($alexId, $room['hoteId']);
         assertSame(1, preg_match('/^[A-Z0-9]{6}$/', $room['codeInvitation']));
         assertSame(1, $room['joueurs']);
-        assertSame([['joueur' => ['id' => $alexId, 'pseudo' => 'Alex'], 'pret' => false, 'connecte' => true, 'score' => 0]], $room['participants']);
+        $avatar = $c->send('GET', '/api/me', token: $alex)['body']['avatar'];
+        assertSame([['joueur' => ['id' => $alexId, 'pseudo' => 'Alex', 'avatar' => $avatar], 'pret' => false, 'connecte' => true, 'score' => 0]], $room['participants']);
     },
 
     'LOB-02 création : réglages invalides → 422 par champ, contenu hard sans avertissement refusé' => function (Client $c) {
