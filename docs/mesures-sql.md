@@ -27,6 +27,17 @@ PostgreSQL 18, 30 décembre 2026. Temps d'exécution : médiane de 15 essais, do
 
 Avec les seules données de démo, tout était déjà rapide et le salon ne gagne rien : lire 200 rooms puis les trier ne coûte presque rien. L'intérêt des index apparaît quand les tables grossissent.
 
+### Mêmes mesures sur le PC d'Alex
+
+Relancées par Alex le 30 décembre 2026 avec Docker. Sa machine est plus lente, mais **les nombres de blocs sont exactement les mêmes** : le gain vient des plans, pas de l'ordinateur.
+
+| Requête | Démo : avant → après | Volume : avant → après | Volume : blocs lus |
+|---|---|---|---|
+| Salon | 1,25 → 1,31 ms | 9,61 → **0,58 ms** | 10 287 → 504 |
+| Historique d'un joueur | 0,97 → 0,74 ms | 4,83 → **0,79 ms** | 990 → 490 |
+| Classements d'une page d'historique | 2,49 → 1,84 ms | 6,16 → **1,87 ms** | 923 → 799 |
+| Classement général | 27,58 → 18,88 ms | 1 178,95 → **296,40 ms** | 166 501 → 1 879 |
+
 Les plans ci-dessous sont des extraits (base « volume »).
 
 ## 1. Salon
