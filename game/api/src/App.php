@@ -26,6 +26,7 @@ use Framework\Webhook\WebhookDispatcher;
 use Framework\Webhook\WebhookTransport;
 use Game\Classement\ClassementController;
 use Game\Compte\CompteController;
+use Game\Compte\ExportController;
 use Game\Compte\JoueurRepository;
 use Game\Chat\ChatController;
 use Game\Partie\PartieController;
@@ -56,6 +57,9 @@ final class App
 
     /** Messages de chat par joueur et par tranche de 10 secondes : laisse discuter, bloque l'inondation. */
     public const CHAT_LIMIT = 5;
+
+    /** Exports de données par joueur et par minute : l'export lit presque toutes les tables, il coûte cher. */
+    public const EXPORT_LIMIT = 5;
 
     /** Essais de code d'invitation par IP et par minute : rend impossible de deviner un code au hasard. */
     public const JOIN_CODE_LIMIT = 10;
@@ -146,6 +150,9 @@ final class App
                 $r->get('/me', [CompteController::class, 'me']);
                 $r->patch('/me', [CompteController::class, 'update']);
                 $r->delete('/me', [CompteController::class, 'delete']);
+                // Export RGPD (SKO-51), limité par joueur et non par IP : deux joueurs du même réseau ne se gênent pas.
+                $r->get('/me/export', [ExportController::class, 'export'])
+                    ->middleware(new RateLimitMiddleware($limits, limit: self::EXPORT_LIMIT, windowSeconds: 60, name: 'export', keyAttribute: AuthMiddleware::USER_ID));
 
                 // Historique (SKO-44) et classement général (SKO-45).
                 $r->get('/me/history', [ClassementController::class, 'history']);

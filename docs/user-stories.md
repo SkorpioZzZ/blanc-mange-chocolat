@@ -260,9 +260,9 @@ En tant que **joueur**, je veux **voir mes statistiques et contrôler mes donné
 - Je vois mes parties, victoires, points et manches gagnées, et je peux changer de pseudo. *Fait côté API.*
 - Je peux supprimer mon compte, sauf pendant une partie (409 `IN_GAME`). Mes anciennes parties restent, au nom de « Joueur supprimé ». *Correction en relecture (PR 22).*
 - Je choisis mon avatar dans une liste. *Fait côté API (`PATCH /api/me`), écran à faire.*
-- Je peux télécharger mes données. *À faire (`GET /api/me/export`).*
+- Je peux télécharger mes données. *Fait côté API (`GET /api/me/export`, SKO-51), bouton à faire.*
 
-Tests : CPT-15 à CPT-19, CPT-24 à CPT-27.
+Tests : CPT-15 à CPT-19, CPT-24 à CPT-27, EXP-01 à EXP-06.
 
 ### US26 : jouer avec des cartes nouvelles, sans doublon (Must)
 

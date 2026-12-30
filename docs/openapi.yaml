@@ -217,23 +217,20 @@ paths:
     get:
       tags: [Profil]
       summary: Exporter mes données (RGPD)
+      description: |
+        Fichier JSON de toutes les données du joueur connecté (accès et portabilité, articles 15 et 20 du RGPD).
+        Aucune donnée des autres joueurs, ni empreinte de mot de passe ou de jeton. Limité à 5 exports par minute.
       responses:
         '200':
           description: Toutes les données liées au joueur
+          headers:
+            Content-Disposition:
+              schema: { type: string, example: 'attachment; filename="mes-donnees.json"' }
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  profile: { $ref: '#/components/schemas/Profile' }
-                  history:
-                    type: array
-                    items: { $ref: '#/components/schemas/HistoryEntry' }
-                  messages:
-                    type: array
-                    description: Ses messages de chat de moins de 30 jours
-                    items: { $ref: '#/components/schemas/ChatMessage' }
+              schema: { $ref: '#/components/schemas/DataExport' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
         '500': { $ref: '#/components/responses/InternalError' }
 
   /api/me/history:
@@ -1259,6 +1256,121 @@ components:
         auteur: { $ref: '#/components/schemas/PlayerPublic' }
         texte: { type: string }
         creeAt: { type: string, format: date-time }
+
+    DataExport:
+      type: object
+      description: Export RGPD. Toutes les listes sont complètes (pas de pagination).
+      properties:
+        exporteAt: { type: string, format: date-time }
+        profile:
+          allOf:
+            - $ref: '#/components/schemas/Profile'
+            - type: object
+              properties:
+                inscritAt: { type: string, format: date-time }
+        sessions:
+          type: array
+          items:
+            type: object
+            properties:
+              creeAt: { type: string, format: date-time }
+              expireAt: { type: string, format: date-time }
+        participations:
+          type: array
+          description: Toutes les rooms rejointes, même quittées, abandonnées ou en cours
+          items:
+            type: object
+            properties:
+              roomId: { type: integer }
+              nom: { type: string }
+              statut: { type: string }
+              hote: { type: boolean }
+              pret: { type: boolean }
+              rejointAt: { type: string, format: date-time }
+              partiAt: { type: [string, 'null'], format: date-time }
+              vuAt: { type: string, format: date-time, description: Dernière interrogation de la room }
+        history:
+          type: array
+          description: Parties terminées. Le champ `classement` est absent, il contient les pseudos des autres.
+          items: { $ref: '#/components/schemas/HistoryEntry' }
+        cartesRecues:
+          type: array
+          items:
+            type: object
+            properties:
+              roomId: { type: integer }
+              texte: { type: string }
+              recueAt: { type: string, format: date-time }
+        propositions:
+          type: array
+          items:
+            type: object
+            properties:
+              roomId: { type: integer }
+              manche: { type: integer, description: Numéro de la manche }
+              carteNoire: { type: string }
+              cartes: { type: array, items: { type: string }, description: Dans l'ordre des trous }
+              recueAt: { type: string, format: date-time }
+        votes:
+          type: array
+          description: Propositions choisies, sans leur auteur
+          items:
+            type: object
+            properties:
+              roomId: { type: integer }
+              manche: { type: integer }
+              cartes: { type: array, items: { type: string } }
+              recuAt: { type: string, format: date-time }
+        manchesJugees:
+          type: array
+          items:
+            type: object
+            properties:
+              roomId: { type: integer }
+              manche: { type: integer }
+              debutAt: { type: string, format: date-time }
+        points:
+          type: array
+          items:
+            type: object
+            properties:
+              roomId: { type: integer }
+              manche: { type: integer }
+              motif: { type: string, enum: [victoire, bonus_rapidite, pire_carte] }
+              points: { type: integer }
+        messages:
+          type: array
+          description: Mes messages de chat encore en base
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              roomId: { type: integer }
+              texte: { type: string }
+              creeAt: { type: string, format: date-time }
+        signalements:
+          type: array
+          items:
+            type: object
+            properties:
+              carteId: { type: [integer, 'null'] }
+              carte: { type: [string, 'null'], description: Texte de la carte signalée }
+              reponseId: { type: [integer, 'null'] }
+              motif: { type: string }
+              statut: { type: string, enum: [ouvert, traite, rejete] }
+              creeAt: { type: string, format: date-time }
+              traiteAt: { type: [string, 'null'], format: date-time }
+        actionsRefusees:
+          type: array
+          description: Journal des actions refusées par le serveur
+          items:
+            type: object
+            properties:
+              roomId: { type: [integer, 'null'] }
+              action: { type: string }
+              motif: { type: string }
+              ipAnonymisee: { type: string }
+              creeAt: { type: string, format: date-time }
 
     HistoryEntry:
       type: object

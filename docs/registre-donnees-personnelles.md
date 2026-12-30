@@ -76,7 +76,7 @@ identifiant ou son pseudo, jamais plus.
 
 | Droit | Comment | État |
 |---|---|---|
-| Accès et portabilité (articles 15 et 20) | `GET /api/me` (profil et statistiques) ; `GET /api/me/export` : toutes ses données en JSON | `/me` codé ; **`/me/export` prévu dans l'OpenAPI mais pas codé** (écart E3) |
+| Accès et portabilité (articles 15 et 20) | `GET /api/me` (profil et statistiques) ; `GET /api/me/export` : toutes ses données en JSON, sans celles des autres joueurs ni les empreintes (mot de passe, jeton) | Codé (EXP-01 à EXP-06) ; bouton dans le profil à faire |
 | Rectification (article 16) | `PATCH /api/me` : changer de pseudo ou d'avatar | Codé (CPT-17, CPT-24) |
 | Effacement (article 17) | `DELETE /api/me` : supprime le compte et ses sessions (le jeton devient invalide) ; refusé avec `409 IN_GAME` pendant une partie, pour ne pas casser celle des autres | Codé (CPT-18, CPT-19, LOB-18), mais **échoue pour un joueur qui a déjà été juge** (écart E2) |
 | Information (articles 12 à 14) | Page de confidentialité claire, avertissement d'âge | **Pas encore écrite** (écart E4) |
@@ -89,13 +89,14 @@ Ces écarts sont signalés volontairement : un registre qui décrit ce qui n'est
 |---|---|---|---|---|
 | E1 | **Aucune purge automatique** : sessions expirées, comptes inactifs 12 mois, journal de plus de 6 mois, invités | Les durées de conservation du CDC ne sont pas appliquées (le sujet exige une « durée de conservation appliquée ») | Commande CLI `purge` (le framework doit avoir une CLI) lancée chaque jour : `DELETE FROM session WHERE expire_a < now()`, journal > 6 mois, invités sans session, comptes inactifs | À créer (lié à SKO-27, CLI) |
 | E2 | **La suppression du compte ne marche pas correctement.** Cas 1 : si le joueur a déjà été **juge** d'une manche, la base **refuse** la suppression (clé étrangère `manche_juge_meme_room` sans `ON DELETE`), donc `DELETE /api/me` échoue (vérifié en SQL le 22 déc.). Cas 2 : sinon, `ON DELETE CASCADE` sur `participation.joueur_id` efface aussi l'historique des parties | Cas 1 : le droit à l'effacement n'est pas respecté pour presque tous les joueurs qui ont fini une partie. Cas 2 : les parties passées des autres perdent une ligne, un classement terminé change après coup ; le CDC demande que « les parties passées soient anonymisées » | **Anonymiser au lieu de supprimer** (règle les deux cas) : garder la ligne `joueur` en remplaçant le pseudo par `supprime-<id>`, effacer le mot de passe et les sessions, marquer le compte supprimé. Nouvelle migration (ne pas modifier 0001). Ajouter un test « suppression d'un ancien juge » | À créer, **prioritaire** |
-| E3 | **`GET /api/me/export` pas codé** | Droit d'accès et de portabilité exigé par le sujet (B8) | Route qui renvoie profil, historique, propositions, votes et signalements du joueur en JSON | À créer (avec SKO-29) |
+| E3 | ~~`GET /api/me/export` pas codé~~ **Corrigé** (30 déc. 2026) | Droit d'accès et de portabilité exigé par le sujet (B8) | Route codée côté serveur. EXP-06 échoue si une nouvelle table reliée à un joueur est oubliée dans l'export | SKO-51 |
 | E4 | **Pas de page de confidentialité** ni d'avertissement d'âge à l'inscription | Information des joueurs exigée par le sujet et le CDC | Page front reprenant ce registre en langage simple ; lien depuis l'inscription | Front (SKO-32) |
 | E5 | **Les signalements disparaissent avec leur auteur** (`ON DELETE CASCADE` sur `signalement.auteur_id`) | Un joueur peut effacer la trace de ses signalements, et la modération perd l'historique | Passer à `ON DELETE SET NULL` dans une migration, comme `journal_action` | À discuter |
 | E6 | **Fichiers de compteurs de débit jamais supprimés** ; le SHA-256 d'une IPv4 se retrouve facilement par essai des 4 milliards d'adresses | L'IP n'est pas vraiment anonyme sur le disque, et sans durée de vie réelle | Supprimer les fichiers expirés (dans la purge E1) ou tronquer l'IP avant de calculer l'empreinte | Framework PHP |
 | E7 | **Pas de colonne « dernière activité » sur `joueur`** | Impossible de savoir qui est inactif depuis 12 mois (E1) sans elle ; `session` est purgée | Ajouter `joueur.vu_a`, mis à jour à la connexion | Avec E1 |
 | E8 | Commentaire faux dans la migration 0001 : « Argon2id » | Le code utilise `PASSWORD_DEFAULT` = **bcrypt** (test CPT-02) | Corriger le commentaire dans une prochaine migration ou dans `docs/modele-donnees.md` | Mineur |
 | E9 | Le pseudo d'un invité reste pris après l'expiration de sa session | Donnée gardée sans finalité | Couvert par la purge des invités (E1) | Avec E1 |
+| E10 | **Le pseudo reste dans `webhook_envoi.corps`** (événements envoyés à n8n), même après la suppression du compte, et n'est pas dans l'export | Un compte supprimé reste identifiable dans cette table technique ; donnée gardée sans durée | Effacer les envois livrés après quelques jours (dans la purge E1) | Avec E1 |
 
 ## 7. Ce que je dois savoir expliquer à l'oral
 
