@@ -7,9 +7,11 @@
 import { createRouter } from './framework.js';
 import { session } from './services.js';
 import { suiteSure } from './session.js';
+import { PageClassement } from './pages/PageClassement.js';
 import { PageConnexion } from './pages/PageConnexion.js';
 import { PageCreer } from './pages/PageCreer.js';
 import { PageIntrouvable } from './pages/PageIntrouvable.js';
+import { PageProfil } from './pages/PageProfil.js';
 import { PageRejoindre } from './pages/PageRejoindre.js';
 import { PageSalle } from './pages/PageSalle.js';
 import { PageSalon } from './pages/PageSalon.js';
@@ -27,6 +29,8 @@ export const routeur = createRouter({
       meta: { titre: 'Connexion' },
     },
     { path: '/salon', component: PageSalon, guard: connecte, meta: { titre: 'Salon', entete: true } },
+    { path: '/classement', component: PageClassement, guard: connecte, meta: { titre: 'Classement général', entete: true } },
+    { path: '/profil', component: PageProfil, guard: connecte, meta: { titre: 'Profil', entete: true } },
     { path: '/creer', component: PageCreer, guard: connecte, meta: { titre: 'Créer une partie', entete: true } },
     { path: '/rejoindre/:code', component: PageRejoindre, guard: connecte, meta: { titre: 'Rejoindre', entete: true } },
     { path: '/salle/:id', component: PageSalle, guard: connecte, meta: { titre: 'Salle d’attente', entete: true } },

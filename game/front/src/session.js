@@ -67,7 +67,7 @@ export function creerSession(stockage) {
  * contrôle, « //site-pirate.fr » enverrait le joueur ailleurs juste après sa connexion.
  */
 export function suiteSure(suite) {
-  return typeof suite === 'string' && /^\/(salon|creer|salle\/\d+|rejoindre\/[A-Za-z0-9]{6})$/.test(suite)
+  return typeof suite === 'string' && /^\/(salon|creer|profil|classement|salle\/\d+|rejoindre\/[A-Za-z0-9]{6})$/.test(suite)
     ? suite
     : '/salon';
 }

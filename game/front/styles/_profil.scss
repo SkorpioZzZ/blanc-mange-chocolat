@@ -1,0 +1,119 @@
+// Profil et classement général : statistiques, parties passées, tableau, pagination.
+@use 'charte' as *;
+
+// Icône du menu « Profil ». Déclarée ici, avec sa page, plutôt que dans la liste de _elements.scss.
+.j-icone--etoile { --j-icone: url('/assets/icones/etoile.svg'); }
+
+.j-profil {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: space(4);
+  h1 { overflow-wrap: anywhere; }
+}
+
+.j-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: space(3);
+  margin: 0;
+  @include breakpoint-up('md') { grid-template-columns: repeat(4, 1fr); }
+
+  &__case {
+    padding: space(3);
+    border-radius: token('radius', 'md');
+    background-color: color('surface-alt');
+    text-align: center;
+    font-weight: 700;
+  }
+
+  dd {
+    margin: 0;
+    font-family: token('font-family', 'title');
+    font-size: token('font-size', '2xl');
+    font-weight: 800;
+    line-height: 1.2;
+  }
+}
+
+// --- Parties passées -----------------------------------------------------------
+.j-historique { display: grid; gap: space(3); margin: 0; padding: 0; list-style: none; }
+
+.j-passee {
+  background-color: #fff;
+  border: 2px solid color('border-strong');
+  border-radius: token('radius', 'md');
+
+  &__resume {
+    display: grid;
+    // Le nom prend la place libre ; rang et points gardent leur largeur.
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    align-items: center;
+    gap: space(3);
+    padding: space(3) space(4);
+    border-radius: inherit;
+    cursor: pointer;
+
+    // Flèche dessinée ici : « display: grid » supprime le triangle du navigateur.
+    &::after { content: '▾'; }
+    &:focus-visible { outline: 3px solid color('focus'); outline-offset: 2px; }
+  }
+  &[open] &__resume::after { content: '▴'; }
+
+  &__infos {
+    display: grid;
+    overflow-wrap: anywhere;
+    small { font-size: token('font-size', 'sm'); }
+  }
+
+  &__classement {
+    margin: 0;
+    padding: space(2) space(4);
+    border-top: 2px solid color('surface-alt');
+    list-style: none;
+
+    li { display: flex; gap: space(3); padding-block: space(1); }
+  }
+
+  &__pseudo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+}
+
+// --- Tableau du classement -------------------------------------------------------
+.j-tableau {
+  width: 100%;
+  border-collapse: collapse;
+
+  th, td { padding: space(2) space(1); text-align: left; }
+  thead th { font-size: token('font-size', 'sm'); }
+  tbody tr { border-top: 2px solid color('surface-alt'); }
+  // Après « th, td » et aussi précis que lui : sinon l'alignement à gauche gagnerait.
+  .j-tableau__nombre { text-align: right; }
+
+  // Cinq colonnes sur un petit téléphone : texte plus petit et sans marge entre elles.
+  @include breakpoint-down('sm') {
+    font-size: token('font-size', 'sm');
+    th, td { padding-inline: 2px; }
+  }
+  @include breakpoint-up('sm') { th, td { padding-inline: space(3); } }
+
+  // Ma ligne : fond ET texte « (toi) », jamais la couleur seule.
+  &__moi { background-color: color('primary-hover'); }
+
+  &__joueur {
+    display: flex;
+    align-items: center;
+    gap: space(2);
+    overflow-wrap: anywhere;
+    // Sur téléphone, la largeur sert au pseudo.
+    .c-avatar { @include breakpoint-down('sm') { display: none; } }
+  }
+}
+
+.j-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: space(3);
+  font-weight: 700;
+}

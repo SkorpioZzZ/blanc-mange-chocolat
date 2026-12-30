@@ -239,9 +239,9 @@ En tant que **joueur avec un compte**, je veux **revoir mes parties et me situer
 - Une room quittée avant le lancement n'apparaît pas dans l'historique.
 - Un compte supprimé reste dans l'historique des autres (« Joueur supprimé »), mais sort du classement général.
 
-Fait côté API (`GET /api/me/history`, `GET /api/leaderboard`), écrans à faire. **Demandé par le sujet (B4).**
+Fait : pages Profil et Classement, sur `GET /api/me/history` et `GET /api/leaderboard`. **Demandé par le sujet (B4).**
 
-Tests : HIS-01 à HIS-07, CLG-01 à CLG-05.
+Tests : HIS-01 à HIS-07, CLG-01 à CLG-05, FR-20 à FR-23.
 
 ### US24 : discuter pendant la partie (Should)
 
@@ -257,10 +257,10 @@ Codé côté serveur (`/api/rooms/{roomId}/messages`, table `message`, SKO-42) ;
 
 En tant que **joueur**, je veux **voir mes statistiques et contrôler mes données**, afin de **garder la main sur mon compte**.
 
-- Je vois mes parties, victoires, points et manches gagnées, et je peux changer de pseudo. *Fait côté API.*
+- Je vois mes parties, victoires, points et manches gagnées, et je peux changer de pseudo. *Statistiques affichées ; pseudo fait côté API, écran à faire.*
 - Je peux supprimer mon compte, sauf pendant une partie (409 `IN_GAME`). Mes anciennes parties restent, au nom de « Joueur supprimé ». *Correction en relecture (PR 22).*
 - Je choisis mon avatar dans une liste. *Fait côté API (`PATCH /api/me`), écran à faire.*
-- Je peux télécharger mes données. *Fait côté API (`GET /api/me/export`, SKO-51), bouton à faire.*
+- Je peux télécharger mes données. *Fait : bouton « Exporter » de la page Profil (`GET /api/me/export`, SKO-51).*
 
 Tests : CPT-15 à CPT-19, CPT-24 à CPT-27, EXP-01 à EXP-06.
 

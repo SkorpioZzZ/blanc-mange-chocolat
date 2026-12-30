@@ -4,6 +4,8 @@ import { aller } from '../navigation.js';
 import { api, enLigne, session } from '../services.js';
 import { avatar, bouton, icone } from './elements.js';
 
+const LIENS = [['/salon', 'accueil', 'Salon'], ['/classement', 'couronne', 'Classement'], ['/profil', 'etoile', 'Profil']];
+
 export class EnTete extends Component {
   static props = { chemin: 'string' };
 
@@ -26,17 +28,19 @@ export class EnTete extends Component {
   render() {
     const { total } = enLigne.getState();
     const { joueur } = session;
+    const { chemin } = this.props;
     // data-theme="dark" : cet en-tête prend les couleurs sombres de la charte.
     return h('header', { className: 'j-entete', 'data-theme': 'dark' },
       h('a', { href: '/salon', 'data-link': true, className: 'j-entete__logo' },
         h('img', { src: '/assets/images/logo-petit.webp', alt: 'Blanc Mangé Chocolat, retour au salon', width: 118 })),
-      h('nav', { 'aria-label': 'Navigation principale', className: 'j-entete__nav' },
-        h('a', {
-          href: '/salon',
+      // Dans une salle, le menu du bas (téléphone) est masqué : il cacherait la table de jeu.
+      h('nav', { 'aria-label': 'Navigation principale', className: `j-entete__nav ${chemin.startsWith('/salle/') ? 'j-entete__nav--salle' : ''}`.trim() },
+        LIENS.map(([href, nom, texte]) => h('a', {
+          href,
           'data-link': true,
           className: 'j-entete__lien',
-          'aria-current': this.props.chemin === '/salon' ? 'page' : null,
-        }, icone('accueil'), 'Salon')),
+          'aria-current': chemin === href ? 'page' : null,
+        }, icone(nom), texte))),
       h('div', { className: 'j-entete__compte' },
         total !== null && h('span', { className: 'c-badge' }, icone('joueurs'),
           String(total), h('span', { className: 'j-entete__detail' }, `${total > 1 ? 'joueurs' : 'joueur'} en ligne`))),

@@ -76,7 +76,7 @@ identifiant ou son pseudo, jamais plus.
 
 | Droit | Comment | État |
 |---|---|---|
-| Accès et portabilité (articles 15 et 20) | `GET /api/me` (profil et statistiques) ; `GET /api/me/export` : toutes ses données en JSON, sans celles des autres joueurs ni les empreintes (mot de passe, jeton) | Codé (EXP-01 à EXP-06) ; bouton dans le profil à faire |
+| Accès et portabilité (articles 15 et 20) | `GET /api/me` (profil et statistiques) ; `GET /api/me/export` : toutes ses données en JSON, sans celles des autres joueurs ni les empreintes (mot de passe, jeton) | Codé (EXP-01 à EXP-06), bouton « Exporter » dans le profil |
 | Rectification (article 16) | `PATCH /api/me` : changer de pseudo ou d'avatar | Codé (CPT-17, CPT-24) |
 | Effacement (article 17) | `DELETE /api/me` : supprime le compte et ses sessions (le jeton devient invalide) ; refusé avec `409 IN_GAME` pendant une partie, pour ne pas casser celle des autres | Codé (CPT-18, CPT-19, LOB-18), mais **échoue pour un joueur qui a déjà été juge** (écart E2) |
 | Information (articles 12 à 14) | Page de confidentialité claire, avertissement d'âge | **Pas encore écrite** (écart E4) |

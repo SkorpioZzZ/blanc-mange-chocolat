@@ -15,6 +15,20 @@ export const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 /** { finType: 'manches', finValeur: 8 } → « 8 manches ». */
 export const texteFin = ({ finType, finValeur }) => pluriel(finValeur, finType === 'points' ? 'point' : 'manche');
 
+/** ordinal(1) → « 1er » ; ordinal(2) → « 2e ». */
+export const ordinal = (n) => (n === 1 ? '1er' : `${n}e`);
+
+/** Lignes par page de l'historique et du classement : même valeur que ClassementController::PAR_PAGE (API). */
+export const PAR_PAGE = 20;
+
+/** nombrePages(41) → 3. Au moins 1 : une liste vide a quand même une page. */
+export const nombrePages = (total) => Math.max(1, Math.ceil(total / PAR_PAGE));
+
+const FORMAT_DATE = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** « 2026-12-27T20:15:00Z » (heure UTC de l'API) → « 27 déc. 2026 », dans le fuseau du joueur. */
+export const dateCourte = (iso) => FORMAT_DATE.format(new Date(iso));
+
 /** ['Lina', 'Noah', 'Enzo'] → « Lina, Noah et Enzo ». */
 function enumerer(noms) {
   return noms.length < 2 ? noms.join('') : `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}`;

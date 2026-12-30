@@ -52,6 +52,14 @@ export const api = {
   inviter: (pseudo) => appeler('POST', '/auth/guest', { body: { pseudo } }),
   deconnecter: () => appeler('POST', '/auth/logout'),
 
+  // Profil et classement (SKO-44, SKO-45, SKO-51)
+  profil: () => appeler('GET', '/me'),
+  historique: (page) => appeler('GET', '/me/history', { query: { page } }),
+  classement: (page) => appeler('GET', '/leaderboard', { query: { page } }),
+  // retries: 0 → l'API n'accepte que 5 exports par minute, réessayer tout seul les gaspillerait.
+  // 30 s au lieu de 8 : c'est la plus grosse réponse de l'API, elle est longue à recevoir en 3G.
+  exporter: () => appeler('GET', '/me/export', { retries: 0, timeout: 30_000 }),
+
   // retries: 0 → le poller du framework a déjà ses propres nouvelles tentatives (1/2/4/8 s).
   listerRooms: (filtres) => appeler('GET', '/rooms', { query: filtres, retries: 0 }),
   etatRoom: (id, version) => appeler('GET', `/rooms/${encodeURIComponent(id)}/state`, { query: { since: version }, retries: 0 }),

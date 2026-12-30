@@ -16,10 +16,18 @@
     @include breakpoint-up('md') { width: 118px; }
   }
 
-  // Sur téléphone, le logo ramène déjà au salon : on libère la place.
+  // Sur téléphone, le menu est une barre fixée en bas de l'écran, comme sur les maquettes.
   &__nav {
-    display: none;
-    @include breakpoint-up('md') { display: block; }
+    display: flex;
+    @include breakpoint-down('md') {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 10;
+      justify-content: space-around;
+      padding: space(1);
+      background-color: color('surface');
+      &--salle { display: none; }
+    }
   }
 
   &__lien {
@@ -28,6 +36,13 @@
     gap: space(2);
     min-height: 3rem;
     padding-inline: space(4);
+    // Icône au-dessus du mot : les trois liens tiennent même sur 320 px de large.
+    @include breakpoint-down('md') {
+      flex-direction: column;
+      justify-content: center;
+      gap: 0;
+      font-size: token('font-size', 'sm');
+    }
     border-radius: token('radius', 'pill');
     font-weight: 800;
     text-decoration: none;
@@ -56,5 +71,13 @@
       > span:last-child { @include visually-hidden; }
     }
     @include breakpoint-up('md') { font-size: token('font-size', 'md'); }
+  }
+}
+
+// Place libre sous la page, et message remonté : la barre du bas ne doit rien cacher.
+@include breakpoint-down('md') {
+  .j-app:has(.j-entete__nav:not(.j-entete__nav--salle)) {
+    padding-bottom: 4rem;
+    .c-notification-stack { bottom: 4.5rem; }
   }
 }
