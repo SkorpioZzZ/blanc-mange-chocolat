@@ -447,12 +447,9 @@ La dernière volonté du défunt : être enterré avec ____.
 Mon foie a démissionné après ____.
 Le médecin légiste est formel : la cause du décès, c'est ____.
 Pour pimenter leur couple, ils ont essayé ____.
-Je ne bois jamais seul : il y a toujours ____.
-Le crématorium propose une nouvelle option : ____.
 Au réveil, dans mon lit, il y avait ____ et aucune explication.
 Mon ex a refait sa vie avec ____. Je lui souhaite bien du courage.
 La veuve a séché ses larmes dès qu'elle a vu ____.
-En enfer, le petit déjeuner est servi par ____.
 Mon psy prend sa retraite anticipée à cause d'un seul dossier : ____.
 Sur ma tombe, je veux qu'on grave « ____ ».
 Les pompiers ont mis trois heures à dégager ____.
@@ -464,13 +461,42 @@ Mon enterrement de vie de célibataire : ____, puis la garde à vue.
 Le notaire a lu à voix haute ____ et la famille s'est battue.
 Ils se sont rencontrés autour d'un verre, séparés à cause d'un mot : ____.
 Le diable m'a proposé ____ contre mon âme. J'ai demandé un reçu.
-Mon médecin m'interdit ____, mon dealer de fromage me conseille ____.
 On a perdu les cendres. À la place, dans l'urne, il y a ____ et ____.
 La crise de la cinquantaine : on quitte ____ pour ____.
 J'ai déjà vaincu ____, ce n'est pas ____ qui va m'achever.
 Le tueur en série du film a deux faiblesses : ____ et ____.
 Les trois étapes du deuil : ____, ____ et ____.
 Mon bilan de l'année : ____, ____ et une convocation.
+Ma mère a trouvé ____ dans ma table de nuit. Elle a juste dit : « ____ ».
+Le pire moment pour proposer un plan à trois, c'est ____.
+Mon dernier rencard s'est terminé aux urgences. Le coupable : ____.
+Sur mon profil de rencontre, ma bio dit juste : « ____ ».
+Le préservatif a lâché, mais au moins on a eu ____.
+J'ai appelé mon ex à 3 h du matin pour lui raconter ____.
+La vraie raison de mon divorce : ____.
+Mon historique de navigation privée : 90 % ____, 10 % regrets.
+Au moment le plus intense, elle a crié « ____ ». J'ai perdu tous mes moyens.
+Au réveillon, tonton a sorti ____ devant toute la famille.
+La spécialité du club libertin du coin : ____.
+Le kit de survie du lendemain de soirée : ____ et ____.
+Ce que je n'ose pas dire à mon médecin : ____.
+J'ai été viré pour ____ près de la machine à café.
+Le secret d'un couple qui dure : ____ tous les dimanches.
+Ma belle-mère a découvert ____ dans mon téléphone.
+Dans le sex-shop, le vendeur m'a chaudement recommandé ____.
+La police a retrouvé chez moi ____ et ____. Je peux tout expliquer.
+Après trois verres, je deviens ____.
+Notre nuit de noces a été gâchée par ____.
+Le jour le plus humiliant de ma vie : ____.
+Mon coloc a une seule règle : jamais ____ dans la douche.
+J'ai vendu ____ pour payer mon loyer. Aucun regret.
+Le Kamasutra a oublié une position : ____.
+Rien ne vaut ____ pour être sûr de ne jamais avoir de deuxième rendez-vous.
+Ma prière du soir : « Pitié, faites que personne ne retrouve ____ ».
+Le dernier message de mon téléphone avant l'accident : « ____ ».
+À l'enterrement, le prêtre a fait un malaise en voyant ____.
+Le vrai fantasme de mon patron, c'est ____.
+Ce soir, au menu : ____, ____ et une grosse dose de remords.
 $cartes$, '\n') AS ligne
 WHERE btrim(ligne) <> '';
 
@@ -479,8 +505,6 @@ SELECT 'blanche', btrim(ligne), NULL, 'hard'
 FROM regexp_split_to_table($cartes$
 un cercueil d'occasion
 la gueule de bois du siècle
-une urne funéraire à paillettes
-un croque-mort qui fait des claquettes
 le testament modifié la veille
 un enterrement avec karaoké
 une nuit en garde à vue
@@ -488,24 +512,19 @@ un plan à trois annulé faute de participants
 des menottes en fourrure sans la clé
 un squelette dans le placard, littéralement
 la faucheuse en arrêt maladie
-un coma digestif assumé
 une croisière avec les cendres de papi
 un corbillard en double file
 le rein que je n'utilise pas
-une crise cardiaque de politesse
 un exorcisme à domicile
-la morgue, mais climatisée
 un ex qui revient tous les ans comme la grippe
 une cuite au vin de messe
 un strip-tease interrompu par une crampe
 le frigo d'un tueur en série
 une pierre tombale avec une faute
 une assurance décès offerte à la Saint-Valentin
-un nécromancien débutant
 la soirée dont personne ne parle
 un huissier en caleçon
 une descente de police pendant la raclette
-un zombie en réinsertion
 le sous-sol insonorisé du voisin
 un divorce par texto
 une pelle, du ruban adhésif et un sourire
@@ -517,7 +536,6 @@ un sex-toy oublié sous tension
 le club des veufs joyeux
 une secte sympa avec piscine
 un pacte avec le diable en petits caractères
-une maladie inventée pour éviter un repas
 un crash-test avec belle-maman
 des antidépresseurs goût fraise
 un fossoyeur qui creuse trop vite
@@ -529,7 +547,6 @@ le string du notaire
 une épitaphe sponsorisée
 un faux certificat de décès
 une potence en kit
-un rat dans la salade
 le septième mari disparu
 une amputation par erreur
 un club libertin désespérément vide
@@ -540,22 +557,86 @@ une invitation à mon propre enterrement
 un héritage uniquement composé de dettes
 un détartrage sans anesthésie
 une apocalypse un lundi matin
-le cadavre exquis, sans le jeu
-un cannibale au régime
 des préliminaires de quatre secondes
 un alibi en carton
 la liste de mes ennemis, triée par ordre alphabétique
-un déambulateur de course
 un organe non identifié
 une petite mort et un gros ronflement
 un accident de fondue
-une malédiction familiale bon marché
 un éloge funèbre improvisé
-le dernier souffle du ballon de baudruche
 une prise d'otages au buffet
 un body-painting au foie gras
-des asticots de compagnie
 une réanimation très gênante
 un purgatoire avec salle d'attente
+l'odeur du lendemain de raclette
+des larmes pendant l'acte
+le préservatif de secours de 2014
+une sextape filmée en 144p
+des préservatifs goût kebab
+un tatouage intime raté
+un pet pendant la minute de silence
+une diarrhée en plein entretien d'embauche
+une photo de mon entrejambe envoyée au groupe de la famille
+le groupe de discussion de la famille
+un fétichiste des pieds très motivé
+un gode oublié dans la valise à la douane
+la levrette du dimanche soir
+un orgasme simulé avec beaucoup trop d'enthousiasme
+un vibromasseur bloqué en mode turbo
+un plan à trois avec le livreur de sushis
+un poil pubien dans la fondue
+un suppositoire mal orienté
+un réveil à côté d'un parfait inconnu
+un inconnu tout nu dans ma baignoire
+la culotte de la voisine dans ma machine à laver
+un massage avec « finition »
+un coup d'un soir qui dure depuis trois ans
+un chéri qui crie le nom de son ex
+une photo intime que personne n'a demandée
+des hémorroïdes de compétition
+les toilettes du festival le troisième jour
+une épilation du maillot qui a mal tourné
+un bébé surprise à 45 ans
+une pension alimentaire pour trois ex
+un test de paternité en direct à la télé
+un réveil en caleçon au milieu d'un rond-point
+une gueule de bois avec amnésie totale
+le pipi au lit à 30 ans
+un sous-vêtement comestible périmé
+les petites pilules bleues de papi
+une boîte à chaussures pleine de photos compromettantes
+un compte secret de photos de pieds
+un appel vidéo décroché aux toilettes
+une soirée mousse en maison de retraite
+un rot au moment de dire « oui »
+le coffre de la voiture, encore humide
+une cave aménagée sans fenêtre
+une liste de noms barrés au feutre rouge
+un parachute qui ne s'ouvre pas
+un don d'organes un peu trop anticipé
+le chat qui a commencé à manger le défunt
+un remariage le lendemain des obsèques
+une famille qui se dispute l'héritage devant le cercueil ouvert
+un coma éthylique le premier jour de stage
+une tête de lit qui tape contre le mur du voisin
+un voisin qui tape au mur en rythme
+des cris de chèvre au moment de l'orgasme
+un toucher rectal surprise
+un sex-toy qui se déclenche en pleine réunion
+un dossier « Factures » qui ne contient aucune facture
+un épilateur électrique sur une zone sensible
+des draps qu'il vaut mieux brûler
+un rapport de 45 secondes, préliminaires compris
+un fantasme de pompier beaucoup trop précis
+la cave de mon oncle, dont on ne parle jamais
+des toilettes bouchées chez la belle-famille
+un pantalon qui craque au niveau des fesses en pleine présentation
+la drague au crématorium
+un body en latex trop petit d'une taille
+une webcam restée allumée
+le lubrifiant à la place de la crème solaire
+un plan cul avec le prof de philo
+une capote coincée quelque part
+un massage des pieds qui dérape
 $cartes$, '\n') AS ligne
 WHERE btrim(ligne) <> '';
