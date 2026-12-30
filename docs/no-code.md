@@ -2,7 +2,7 @@
 
 - **Date** : 28 décembre 2026
 - **Sujet** : livrable B7. Contrat technique : `docs/contrat-webhooks.md` (SKO-36), code de l'API : SKO-37.
-- **Plateforme** : n8n 2.49.9 auto-hébergé. Le choix et ses raisons sont dans l'ADR-0006 (SKO-12).
+- **Plateforme** : n8n 2.49.9 auto-hébergé. La décision est dans l'ADR-0006 (SKO-12), la grille de comparaison et la veille dans `docs/choix-plateforme-no-code.md`.
 - **Fichiers** : `no-code/n8n/workflows/` (export des 4 scénarios, sans aucun secret).
 
 ## 1. Lancer
