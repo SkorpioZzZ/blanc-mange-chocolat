@@ -2,21 +2,24 @@
  * Salle d'attente. Interroge GET /rooms/{id}/state toutes les 3 s (ADR-0001) : c'est ainsi
  * qu'on voit les autres arriver, sans recharger la page.
  *
- * Quand la partie commence, cette page affichera l'écran de jeu (SKO-33) : le même poller
- * reçoit déjà « round » et « dernierResultat », il suffira de remplacer partieLancee().
+ * Quand la partie commence, la page affiche l'écran de jeu (composants/EcranPartie.js, SKO-33) :
+ * le même poller lui passe « round », « dernierResultat » et l'heure du serveur.
  */
 import { Component, createPoller, h } from '../framework.js';
 import { aller } from '../navigation.js';
 import { api, notifier, session } from '../services.js';
 import { CONTENUS, messageErreur, MODES, phraseAttente, texteFin } from '../textes.js';
 import { avatar, bandeauReconnexion, bouton, icone } from '../composants/elements.js';
+import { EcranPartie } from '../composants/EcranPartie.js';
+import { FinPartie } from '../composants/FinPartie.js';
 
 const INTERVALLE = 3000;
 
 export class PageSalle extends Component {
   constructor(props) {
     super(props);
-    this.state = { room: null, coupure: false, envoi: null };
+    // decalage = heure du serveur - heure du PC : le chrono suit le serveur, pas l'horloge du joueur.
+    this.state = { room: null, round: null, resultat: null, classement: null, decalage: 0, coupure: false, envoi: null };
   }
 
   onMount() {
@@ -28,9 +31,17 @@ export class PageSalle extends Component {
         // { changed: false } = rien de neuf : null dit au poller de ne rien redessiner.
         return etat.changed ? { version: etat.version, data: etat } : null;
       },
-      onData: ({ room }) => {
-        session.entrerDansSalle(room.id);
-        this.setState({ room });
+      onData: (etat) => {
+        session.entrerDansSalle(etat.room.id);
+        this.setState({
+          room: etat.room,
+          round: etat.round ?? null,
+          resultat: etat.dernierResultat ?? null,
+          classement: etat.classementFinal ?? null,
+          decalage: Date.parse(etat.serverTime) - Date.now(),
+        });
+        // ADR-0001 : 1 s pendant la partie (pose, vote), 3 s dans la salle d'attente.
+        this.poller.setInterval(etat.room.statut === 'en_cours' ? 1000 : INTERVALLE);
       },
       onStatus: (statut, detail) => {
         // 403 (pas membre), 404 (salle inconnue) : réessayer n'y changerait rien, on sort.
@@ -169,15 +180,17 @@ export class PageSalle extends Component {
           : h('p', null, `Demande le code à ${hote?.joueur.pseudo ?? 'l’hôte'}.`)));
   }
 
-  /** Provisoire : remplacé par l'écran de jeu (SKO-33). */
   partieLancee(room) {
-    return h('section', { className: 'c-panel j-page--etroite' },
-      h('div', { className: 'c-panel__body l-stack' },
-        h('h1', null, room.nom),
-        h('p', { role: 'status' }, room.statut === 'en_cours'
-          ? 'La partie est lancée ! L’écran de jeu est en construction.'
-          : 'Cette partie est terminée.'),
-        this.boutonQuitter('Quitter la partie')));
+    if (room.statut === 'en_cours') {
+      const { round, resultat, decalage } = this.state;
+      return h(EcranPartie, {
+        room, round, resultat, decalage,
+        rafraichir: () => this.poller.refresh(),
+        pied: this.boutonQuitter('Quitter la partie'),
+      });
+    }
+    // terminee ou abandonnee : classement final (étape 3 de SKO-33).
+    return FinPartie({ room, classement: this.state.classement, pied: this.boutonQuitter('Retour au salon') });
   }
 
   boutonQuitter(texte) {
