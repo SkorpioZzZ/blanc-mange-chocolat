@@ -98,8 +98,8 @@ final class JoueurRepository implements UserStore
      * (manches dont il était le juge, classements, scores).
      *
      * Ce qui est effacé : le pseudo (remplacé par « Joueur supprimé »), le mot de passe,
-     * toutes les sessions (déconnexion de tous ses appareils), ses messages de chat et le lien
-     * vers ses actions dans le journal. Ce qui reste : un identifiant sans aucune donnée personnelle,
+     * toutes les sessions (déconnexion de tous ses appareils) et le lien vers ses actions
+     * dans le journal. Ce qui reste : un identifiant sans aucune donnée personnelle,
      * relié aux parties pour que l'historique des autres reste juste.
      *
      * @return bool false si le joueur est encore dans une room active (rien n'est modifié)
@@ -119,10 +119,10 @@ final class JoueurRepository implements UserStore
                 ['pseudo' => self::PSEUDO_SUPPRIME, 'id' => $id],
             );
             $this->db->execute('DELETE FROM session WHERE joueur_id = :id', ['id' => $id]);
-            // Un message est un texte libre : il peut contenir un nom ou une adresse. Changer le
-            // pseudo ne suffit donc pas, on efface les messages eux-mêmes.
-            $this->db->execute('DELETE FROM message WHERE auteur_id = :id', ['id' => $id]);
             $this->db->execute('UPDATE journal_action SET joueur_id = NULL WHERE joueur_id = :id', ['id' => $id]);
+            // Un message de chat est un texte libre : il peut contenir un nom ou une adresse. Changer
+            // le pseudo ne suffit donc pas, on efface les messages eux-mêmes.
+            $this->db->execute('DELETE FROM message WHERE auteur_id = :id', ['id' => $id]);
 
             return true;
         });
