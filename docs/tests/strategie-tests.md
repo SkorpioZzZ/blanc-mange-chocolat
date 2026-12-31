@@ -17,7 +17,7 @@ Chaque type répond à une question différente. Un seul type ne suffit pas : un
 | Accessibilité | Tout le monde peut-il jouer ? | Audit RGAA de 5 écrans, clavier seul, lecteur d'écran | US27 | Aucun risque noté en A1 : manque à combler | À faire |
 | Recette | Un joueur peut-il aller au bout ? | Scénarios complets, joués à la main dans des navigateurs | US02, US07, US16, US17, US21 | F9, T2, T4 | À faire (SKO-39) |
 
-**Pas encore testé** : la génération des cartes par IA (T5, T6, T7), car elle n'est pas codée (SKO-34). T10 (fuite de secrets) se vérifie en relisant le dépôt, pas par un test automatique. F10 (spam dans le chat) attend la PR 34.
+**Pas encore testé** : la génération des cartes par IA (T5, T6, T7), car elle n'est pas codée (SKO-34). T10 (fuite de secrets) se vérifie en relisant le dépôt, pas par un test automatique. F10 (spam dans le chat) a des tests depuis la PR 34 (`ChatTest.php`), à ajouter au cahier à la prochaine campagne.
 
 ### Les risques cités
 
@@ -66,7 +66,7 @@ docker compose exec api php game/api/tests/run.php
 
 C1 est la première campagne écrite dans ce format. Avant, les tests étaient lancés à chaque PR et notés dans le journal d'IA, sans cahier.
 
-**À prévoir** : une campagne à la fin du sprint, une après la fusion des PR 32 et 34 à 39, puis une dans Docker au gel de la version 1.0.0.
+**À prévoir** : une campagne à la fin du sprint, une après la fusion des PR 35, 36, 38 et 39 (les PR 32, 34 et 37 sont fusionnées, mais pas encore couvertes par une campagne), puis une dans Docker au gel de la version 1.0.0.
 
 ## 4. Scénarios de recette
 

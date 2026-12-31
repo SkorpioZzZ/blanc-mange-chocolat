@@ -319,9 +319,9 @@ docker compose exec -e FILTRE=CON- api php game/api/tests/run.php
 | Test automatique | `ConcurrenceTest.php`, CON-02 (ajouté avec ce cahier) |
 | Couvre | **F1**, **T1** |
 
-## Cas à ajouter après la fusion des PR
+## Cas à ajouter à la prochaine campagne
 
-Ces tests existent sur leur branche, pas encore dans `main`. Ils ne sont donc pas comptés ici.
+Ces tests ne sont pas dans le code testé par C1 et C4 (`main` au commit `6a2f38c`). Ils ne sont donc pas comptés ici. Les PR 32 et 34 ont été fusionnées depuis, les PR 36 et 38 sont encore ouvertes au 31 décembre.
 
 | PR | Sujet | Tests |
 |---|---|---|
