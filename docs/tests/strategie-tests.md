@@ -60,8 +60,9 @@ docker compose exec api php game/api/tests/run.php
 | C1 | 30 déc. 2026 | Claude (IA) | `main` (`6a2f38c`) + `ConcurrenceTest.php` | PHP 8.3.6, PostgreSQL 16.16, hors Docker | Framework PHP 77/77, API du jeu 92/92, framework JS 45/45, front 11/11 |
 | C2 | 30 déc. 2026 | Alexandre | Branche `feat/sko-49-constructeur-requetes` (PR 39) | Docker du projet | Framework PHP 89/89, API du jeu 90/90 |
 | C3 | 30 déc. 2026 | Alexandre | Branche `feat/sko-44-45-historique-classement` (PR 36) | Docker du projet | API du jeu 102/102 |
+| C4 | 31 déc. 2026 | Alexandre | Branche `docs/sko-54-cahiers-tests` : `main` (`6a2f38c`) + `ConcurrenceTest.php` | Docker du projet | Framework PHP 77/77, API du jeu 92/92 |
 
-C2 contient les 15 cas PHP. C2 et C3 contiennent les cas JEU-01 à JEU-15. **JEU-16 et JEU-17 n'ont été lancés que par l'IA**, hors Docker.
+**C4 rejoue les 32 cas des deux cahiers dans Docker** : tous réussis, comme en C1. Les fiches gardent la date et le testeur de C1, leur premier passage. C2 et C3 portent sur d'autres branches et ne contiennent pas JEU-16 ni JEU-17.
 
 C1 est la première campagne écrite dans ce format. Avant, les tests étaient lancés à chaque PR et notés dans le journal d'IA, sans cahier.
 

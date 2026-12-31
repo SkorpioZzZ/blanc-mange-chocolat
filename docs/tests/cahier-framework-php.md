@@ -4,7 +4,7 @@ Ticket : SKO-54. Règles de remplissage, codes des risques (F1, T1…) et campag
 
 **Comment lire le résultat obtenu.** Chaque cas correspond à un test automatique. « Réussi » veut dire que le programme a comparé la vraie réponse au résultat attendu et qu'elles sont égales. La colonne reprend les valeurs vérifiées.
 
-**Environnement de la campagne C1** : code de `main` (commit `6a2f38c`), PHP 8.3.6, PostgreSQL 16.16, hors Docker. Le projet utilise PHP 8.4 et PostgreSQL 18 dans Docker : voir les campagnes C2 et C3 dans la stratégie.
+**Environnement de la campagne C1** : code de `main` (commit `6a2f38c`), PHP 8.3.6, PostgreSQL 16.16, hors Docker. Le projet utilise PHP 8.4 et PostgreSQL 18 dans Docker : tous les cas y ont été rejoués avec succès par Alexandre le 31 décembre 2026 (campagne C4).
 
 **Rejouer** (le lanceur affiche une ligne par test) :
 
