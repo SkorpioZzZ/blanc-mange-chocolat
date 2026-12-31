@@ -99,14 +99,14 @@ Essai préparatoire de R4 et R5 : le 30 décembre, Alexandre a lancé n8n avec D
 
 ## 6. Suivi des anomalies
 
-Les gravités n'ont pas été notées à l'époque : **elles sont proposées après coup et restent à valider.** Certaines anomalies ont été corrigées sans ticket, avant l'écriture de ce protocole.
+Les gravités n'ont pas été notées à l'époque : elles ont été **proposées après coup**. Alexandre a validé celles de A5 et A6 le 31 décembre 2026 ; les autres restent à valider. Certaines anomalies ont été corrigées sans ticket, avant l'écriture de ce protocole.
 
-| N° | Date de correction | Anomalie | Gravité proposée | Correction | Test qui la surveille | État |
+| N° | Date de correction | Anomalie | Gravité | Correction | Test qui la surveille | État |
 |---|---|---|---|---|---|---|
-| A1 | 23 déc. | Supprimer un compte échoue si le joueur a déjà été juge | Majeure | Compte anonymisé au lieu d'être effacé (SKO-40, PR 22) | CPT-21 à CPT-23 | Corrigée |
-| A2 | 28 déc. | Une carte masquée revient à la partie suivante | Majeure | Table des cartes retirées (PR 19) | WH-13 | Corrigée |
-| A3 | 28 déc. | Un joueur absent bloque la salle d'attente | Moyenne | Absents ignorés après 60 s (PR 25) | ABS-01 à ABS-06 | Corrigée |
-| A4 | 28 déc. | Avec un ancien `.env`, le navigateur bloque toutes les réponses de l'API | Majeure | Valeur de secours dans `docker-compose.yml` | Aucun | Corrigée, sans test |
-| A5 | 29 déc. | Les boucles d'interrogation s'accumulent côté navigateur | Majeure | Requête programmée annulée (PR 28) | `sync.test.js` | Corrigée |
-| A6 | | Le pseudo d'un invité n'est jamais libéré après sa déconnexion : le reprendre donne 409 `IDENTIFIER_TAKEN` (vérifié le 30 déc.) | Moyenne | À décider | À écrire | **Ouverte**, ticket à créer |
-| A7 | | CPT-20 s'appelle « deux inscriptions simultanées », mais lance les deux l'une après l'autre. Il prouve que la base refuse le doublon, pas le cas simultané | Mineure | Renommer, ou utiliser deux processus comme `CON-01` | CPT-20 | **Ouverte**, ticket à créer |
+| A1 | 23 déc. | Supprimer un compte échoue si le joueur a déjà été juge | Majeure (proposée) | Compte anonymisé au lieu d'être effacé (SKO-40, PR 22) | CPT-21 à CPT-23 | Corrigée |
+| A2 | 28 déc. | Une carte masquée revient à la partie suivante | Majeure (proposée) | Table des cartes retirées (PR 19) | WH-13 | Corrigée |
+| A3 | 28 déc. | Un joueur absent bloque la salle d'attente | Moyenne (proposée) | Absents ignorés après 60 s (PR 25) | ABS-01 à ABS-06 | Corrigée |
+| A4 | 28 déc. | Avec un ancien `.env`, le navigateur bloque toutes les réponses de l'API | Majeure (proposée) | Valeur de secours dans `docker-compose.yml` | Aucun | Corrigée, sans test |
+| A5 | 29 déc. | Les boucles d'interrogation s'accumulent côté navigateur | Majeure (validée) | Requête programmée annulée (PR 28) | `sync.test.js` | Corrigée |
+| A6 | | Le pseudo d'un invité n'est jamais libéré après sa déconnexion : le reprendre donne 409 `IDENTIFIER_TAKEN` (vérifié le 30 déc.) | Moyenne (validée) | À décider | À écrire | **Ouverte**, ticket à créer |
+| A7 | | CPT-20 s'appelle « deux inscriptions simultanées », mais lance les deux l'une après l'autre. Il prouve que la base refuse le doublon, pas le cas simultané | Mineure (proposée) | Renommer, ou utiliser deux processus comme `CON-01` | CPT-20 | **Ouverte**, ticket à créer |
